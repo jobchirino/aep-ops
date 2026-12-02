@@ -85,6 +85,8 @@ Cada cliente de AEP proviene de una de 5 categorías: `NO_RENOVABLE`, `NO_COMISI
 - Acciones: `Terminated` y `Consolidated` = cambiar; `SAR` = chequear si el área reducida excluye al cliente y, si aplica, cambiar; `SAE` = informar.
 - `Renewal Plan`, `New Plan` e `Initial Contract` no generan acción.
 - Cada fila incluye el plan actual, el cruce con el crosswalk, el status, la etapa AEP y un enlace directo a Radius.
+- El status de la póliza actual se importa desde el snapshot de Radius (`prisma/import-radius-status.mjs`) a `RadiusPolicyStatus`. `Active` cuenta como activo; `Termed`, `Canceled` y `Lapsed` como no activos; `Submitted` y `Pending` como en proceso; vacío o sin coincidencia como sin dato.
+- La tabla del reporte permite filtrar por grupo de status, acción, caso AEP, estado y búsqueda. El PDF incluye la columna y la leyenda de status.
 
 ### 4.8 Reporte ejecutivo
 - La ruta pública `/reportes` muestra un resumen por categoría (sin Entrantes) con totales de clientes, cerrados, pendientes, en proceso, sin contactar y descartados.

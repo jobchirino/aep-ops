@@ -4,6 +4,7 @@ import {
   actionForStatuses,
   latestPolicy,
   planKeyFromText,
+  radiusStatusGroup,
 } from '@/lib/crosswalk';
 
 const ACTION_PRIORITY = {
@@ -11,6 +12,36 @@ const ACTION_PRIORITY = {
   check: 1,
   inform: 2,
 };
+
+function radiusDateValue(value) {
+  const text = String(value || '').trim();
+
+  if (!text || text === '0' || text === '0.0') return -Infinity;
+
+  const match = text.replaceAll('-', '/').match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})/);
+
+  if (!match) return -Infinity;
+
+  const month = Number(match[1]);
+  const day = Number(match[2]);
+  let year = Number(match[3]);
+
+  if (year < 100) year += year < 70 ? 2000 : 1900;
+
+  return year * 10000 + month * 100 + day;
+}
+
+function latestRadiusPolicy(policies) {
+  if (!policies.length) return null;
+
+  return [...policies].sort((left, right) => {
+    const dateDiff = radiusDateValue(right.effectiveDate) - radiusDateValue(left.effectiveDate);
+
+    if (dateDiff !== 0) return dateDiff;
+
+    return (right.policyIndex || 0) - (left.policyIndex || 0);
+  })[0];
+}
 
 /**
  * Cruza los planes actuales de los clientes con el Plan Crosswalk 2027.
@@ -45,6 +76,15 @@ export async function getCrosswalkAudit() {
             targetPlanId: true,
             targetPlanName: true,
             assignedTo: { select: { name: true } },
+          },
+        },
+        radiusPolicyStatuses: {
+          select: {
+            planKey: true,
+            product: true,
+            status: true,
+            effectiveDate: true,
+            policyIndex: true,
           },
         },
       },
@@ -133,6 +173,15 @@ export async function getCrosswalkAudit() {
 
     if (action === 'none') continue;
 
+    const radiusPolicies = client.radiusPolicyStatuses || [];
+    const matchingRadiusPolicies = radiusPolicies.filter(
+      (policy) => policy.planKey === matchedKey
+    );
+    const radiusPolicy = latestRadiusPolicy(matchingRadiusPolicies);
+    const latestRadius = latestRadiusPolicy(radiusPolicies);
+    const radiusStatusMatched =
+      radiusPolicies.length === 0 || Boolean(radiusPolicy);
+
     rows.push({
       id: client.id,
       name: client.fullName,
@@ -152,6 +201,15 @@ export async function getCrosswalkAudit() {
       targetPlan:
         [aepCase?.targetPlanId, aepCase?.targetPlanName].filter(Boolean).join(' · ') ||
         null,
+      radiusStatus: radiusPolicy?.status || null,
+      radiusStatusEffective: radiusPolicy?.effectiveDate || null,
+      radiusStatusMatched,
+      radiusStatusGroup: radiusStatusGroup(
+        radiusPolicy?.status || null,
+        radiusStatusMatched
+      ),
+      radiusLatestPlanName: latestRadius?.product || null,
+      radiusLatestPlanKey: latestRadius?.planKey || null,
     });
   }
 
@@ -162,6 +220,8 @@ export async function getCrosswalkAudit() {
 
     return left.name.localeCompare(right.name, 'es');
   });
+
+  const activeRows = rows.filter((row) => row.radiusStatusGroup === 'active');
 
   const counts = {
     total: rows.length,
@@ -181,6 +241,15 @@ export async function getCrosswalkAudit() {
     aepDiscarded: rows.filter(
       (row) => row.hasAep && row.stage === 'DESCARTADO'
     ).length,
+    active: activeRows.length,
+    inactive: rows.filter((row) => row.radiusStatusGroup === 'inactive').length,
+    process: rows.filter((row) => row.radiusStatusGroup === 'process').length,
+    unknown: rows.filter((row) => row.radiusStatusGroup === 'unknown').length,
+    activeChange: activeRows.filter((row) => row.action === 'change').length,
+    activeCheck: activeRows.filter((row) => row.action === 'check').length,
+    activeInform: activeRows.filter((row) => row.action === 'inform').length,
+    activeWithAep: activeRows.filter((row) => row.hasAep).length,
+    activeWithoutAep: activeRows.filter((row) => !row.hasAep).length,
   };
 
   return { rows, counts };

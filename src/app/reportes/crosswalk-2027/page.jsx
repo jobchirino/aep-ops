@@ -6,6 +6,8 @@ import { getCrosswalkAudit } from '@/lib/crosswalk-audit';
 import {
   CROSSWALK_ACTIONS,
   CROSSWALK_STATUS_META,
+  RADIUS_STATUS_META,
+  radiusStatusMeta,
 } from '@/lib/crosswalk';
 import { APP_TIME_ZONE } from '@/lib/datetime';
 import PrintButton from '../print-button';
@@ -17,6 +19,8 @@ export const metadata = {
 };
 
 export const instant = false;
+
+const RADIUS_STATUS_SNAPSHOT = '01/12/2026';
 
 function formatReportDate() {
   return new Intl.DateTimeFormat('es-US', {
@@ -35,11 +39,18 @@ export default async function CrosswalkReportPage() {
 
     return {
       action,
+      active: actionRows.filter((row) => row.radiusStatusGroup === 'active').length,
       withAep: actionRows.filter((row) => row.hasAep).length,
       withoutAep: actionRows.filter((row) => !row.hasAep).length,
       total: actionRows.length,
     };
   });
+
+  const radiusStatusCounts = {};
+  for (const row of rows) {
+    const meta = radiusStatusMeta(row.radiusStatus, row.radiusStatusMatched);
+    radiusStatusCounts[meta.label] = (radiusStatusCounts[meta.label] || 0) + 1;
+  }
 
   const statusCounts = {};
   for (const row of rows) {
@@ -70,7 +81,8 @@ export default async function CrosswalkReportPage() {
               Qué hacer con cada cliente
             </h1>
             <p className="mt-1 text-sm text-zinc-500">
-              Cruce de plan actual con el crosswalk · Datos al {formatReportDate()}
+              Cruce de plan actual y status de Radius con el crosswalk · Datos al{' '}
+              {formatReportDate()}
             </p>
           </div>
         </div>
@@ -96,20 +108,72 @@ export default async function CrosswalkReportPage() {
         <KpiCard label="Sin caso AEP" value={counts.withoutAep} tone="text-zinc-600" />
       </section>
 
+      <section className="report-section rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm">
+        <div className="flex flex-wrap items-end justify-between gap-2">
+          <div>
+            <h2 className="text-sm font-semibold text-zinc-900">
+              Estado en Radius
+            </h2>
+            <p className="mt-0.5 text-[11px] text-zinc-500">
+              Status de la póliza actual. Snapshot de Radius al {RADIUS_STATUS_SNAPSHOT}.
+            </p>
+          </div>
+          <span className="text-[10px] font-medium text-zinc-400">
+            Activo = status Active
+          </span>
+        </div>
+
+        <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+          <SmallStatusMetric
+            label="Activos"
+            value={counts.active}
+            group="active"
+          />
+          <SmallStatusMetric
+            label="No activos"
+            value={counts.inactive}
+            group="inactive"
+          />
+          <SmallStatusMetric
+            label="En proceso"
+            value={counts.process}
+            group="process"
+          />
+          <SmallStatusMetric
+            label="Sin dato"
+            value={counts.unknown}
+            group="unknown"
+          />
+          <SmallStatusMetric
+            label="Activos con AEP"
+            value={counts.activeWithAep}
+            group="active"
+          />
+          <SmallStatusMetric
+            label="Activos sin AEP"
+            value={counts.activeWithoutAep}
+            group="active"
+          />
+        </div>
+      </section>
+
       <section className="report-section grid gap-3 md:grid-cols-3">
         <ActionCard
           action="change"
           count={counts.change}
+          activeCount={counts.activeChange}
           extra="Terminated y Consolidated"
         />
         <ActionCard
           action="check"
           count={counts.check}
+          activeCount={counts.activeCheck}
           extra="SAR: revisar si el cliente queda fuera del área"
         />
         <ActionCard
           action="inform"
           count={counts.inform}
+          activeCount={counts.activeInform}
           extra="SAE: solo informar"
         />
       </section>
@@ -127,6 +191,7 @@ export default async function CrosswalkReportPage() {
             <thead>
               <tr className="border-b border-zinc-200 text-[10px] uppercase tracking-wide text-zinc-400">
                 <th className="py-2">Acción</th>
+                <th className="py-2 text-right">Activos</th>
                 <th className="py-2 text-right">Con AEP</th>
                 <th className="py-2 text-right">Sin AEP</th>
                 <th className="py-2 text-right">Total</th>
@@ -144,6 +209,9 @@ export default async function CrosswalkReportPage() {
                       >
                         {meta.label}
                       </span>
+                    </td>
+                    <td className="py-2 text-right font-semibold tabular-nums text-emerald-700">
+                      {item.active}
                     </td>
                     <td className="py-2 text-right tabular-nums text-zinc-700">
                       {item.withAep}
@@ -204,6 +272,39 @@ export default async function CrosswalkReportPage() {
 
       <section className="report-section rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm">
         <h2 className="text-sm font-semibold text-zinc-900">
+          Status de Radius
+        </h2>
+        <p className="mt-0.5 text-[11px] text-zinc-500">
+          Status de la póliza que coincide con el plan actual del crosswalk.
+          No es el status comercial del cliente.
+        </p>
+
+        <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          {Object.entries(RADIUS_STATUS_META).map(([status, meta]) => (
+            <div
+              key={status}
+              className="rounded-xl border border-zinc-100 bg-zinc-50/60 p-2.5"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span
+                  className={`inline-flex rounded-full px-2 py-0.5 text-[9px] font-semibold ring-1 ring-inset ${meta.tone}`}
+                >
+                  {meta.label}
+                </span>
+                <span className="text-xs font-semibold tabular-nums text-zinc-600">
+                  {radiusStatusCounts[meta.label] || 0}
+                </span>
+              </div>
+              <p className="mt-1.5 text-[10px] leading-relaxed text-zinc-500">
+                {meta.description}
+              </p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section className="report-section rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm">
+        <h2 className="text-sm font-semibold text-zinc-900">
           Status detectados en nuestros clientes
         </h2>
         <p className="mt-0.5 text-[11px] text-zinc-500">
@@ -232,8 +333,10 @@ export default async function CrosswalkReportPage() {
 
       <footer className="report-section flex flex-col gap-2 border-t border-zinc-200 pt-3 text-[10px] text-zinc-400 sm:flex-row sm:items-center sm:justify-between">
         <p>
-          Cruce por contrato-plan. Los clientes sin AEP usan su póliza más reciente de Radius.
-          El crosswalk no incluye estado; verifica el área de servicio para los casos SAR.
+          Cruce por contrato-plan. Los clientes sin AEP usan su póliza más reciente de
+          Radius. El status de la póliza actual viene del snapshot de Radius al{' '}
+          {RADIUS_STATUS_SNAPSHOT}. El crosswalk no incluye estado; verifica el área de
+          servicio para los casos SAR.
         </p>
         <p className="no-print inline-flex items-center gap-1">
           <Download className="h-3 w-3" />
@@ -255,7 +358,7 @@ function KpiCard({ label, value, tone = 'text-zinc-950' }) {
   );
 }
 
-function ActionCard({ action, count, extra }) {
+function ActionCard({ action, count, activeCount, extra }) {
   const meta = CROSSWALK_ACTIONS[action];
 
   return (
@@ -269,7 +372,32 @@ function ActionCard({ action, count, extra }) {
         <span className="text-2xl font-semibold tabular-nums text-zinc-900">{count}</span>
       </div>
       <p className="mt-2 text-[11px] leading-relaxed text-zinc-500">{meta.description}</p>
-      <p className="mt-1.5 text-[10px] font-medium text-zinc-400">{extra}</p>
+      <p className="mt-1.5 text-[10px] font-medium text-zinc-400">
+        <span className="font-semibold text-emerald-700">{activeCount} activos</span>
+        {' · '}
+        {extra}
+      </p>
+    </div>
+  );
+}
+
+function SmallStatusMetric({ label, value, group }) {
+  const tone =
+    {
+      active: 'text-emerald-700',
+      inactive: 'text-rose-700',
+      process: 'text-sky-700',
+      unknown: 'text-zinc-600',
+    }[group] || 'text-zinc-900';
+
+  return (
+    <div className="rounded-xl border border-zinc-200 bg-white p-3">
+      <p className="text-[9px] font-semibold uppercase tracking-wide text-zinc-400">
+        {label}
+      </p>
+      <p className={`mt-1 text-xl font-semibold leading-none tabular-nums ${tone}`}>
+        {value}
+      </p>
     </div>
   );
 }

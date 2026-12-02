@@ -58,6 +58,7 @@ model Client {
   updatedAt       DateTime @updatedAt
 
   aepCases        AepCase[]
+  radiusPolicyStatuses RadiusPolicyStatus[]
 
   @@index([normalizedName])
   @@index([phoneNormalized])
@@ -125,6 +126,28 @@ model AepCase {
   @@index([category])
   @@index([stage])
   @@index([assignedToId])
+}
+
+// Snapshot de pólizas exportadas desde Radius. Se usa para conocer el status
+// real del plan actual (Active, Termed, Canceled, etc.).
+model RadiusPolicyStatus {
+  id            String   @id @default(cuid())
+  clientId      String
+  client        Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  sourceFile    String
+  policyIndex   Int
+  carrier       String?
+  product       String?
+  planKey       String?
+  status        String?
+  coverageType  String?
+  effectiveDate String?
+  importedAt    DateTime @default(now())
+
+  @@unique([sourceFile, clientId, policyIndex])
+  @@index([clientId])
+  @@index([planKey])
+  @@index([status])
 }
 
 model TimelineEvent {

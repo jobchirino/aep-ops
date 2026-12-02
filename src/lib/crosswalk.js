@@ -49,6 +49,106 @@ export const CROSSWALK_STATUS_META = {
   },
 };
 
+export const RADIUS_STATUS_GROUPS = {
+  active: {
+    label: 'Activos',
+    tone: 'bg-emerald-50 text-emerald-700 ring-emerald-200',
+    description: 'Póliza vigente en Radius para el plan actual.',
+  },
+  inactive: {
+    label: 'No activos',
+    tone: 'bg-rose-50 text-rose-700 ring-rose-200',
+    description: 'Póliza terminada, cancelada o vencida.',
+  },
+  process: {
+    label: 'En proceso',
+    tone: 'bg-sky-50 text-sky-700 ring-sky-200',
+    description: 'Solicitud enviada o pendiente; todavía no está vigente.',
+  },
+  unknown: {
+    label: 'Sin dato',
+    tone: 'bg-zinc-100 text-zinc-600 ring-zinc-200',
+    description: 'Radius no trae status o el plan del crosswalk no coincide.',
+  },
+};
+
+export const RADIUS_STATUS_META = {
+  Active: {
+    label: 'Active',
+    group: 'active',
+    tone: 'bg-emerald-50 text-emerald-700 ring-emerald-200',
+    description: 'La póliza del plan actual está vigente en Radius.',
+  },
+  Termed: {
+    label: 'Termed',
+    group: 'inactive',
+    tone: 'bg-rose-50 text-rose-700 ring-rose-200',
+    description: 'La póliza del plan actual terminó.',
+  },
+  Canceled: {
+    label: 'Canceled',
+    group: 'inactive',
+    tone: 'bg-orange-50 text-orange-700 ring-orange-200',
+    description: 'La póliza del plan actual fue cancelada.',
+  },
+  Lapsed: {
+    label: 'Lapsed',
+    group: 'inactive',
+    tone: 'bg-rose-50 text-rose-700 ring-rose-200',
+    description: 'La póliza del plan actual venció por falta de pago.',
+  },
+  Submitted: {
+    label: 'Submitted',
+    group: 'process',
+    tone: 'bg-sky-50 text-sky-700 ring-sky-200',
+    description: 'La solicitud fue enviada, pero todavía no está vigente.',
+  },
+  Pending: {
+    label: 'Pending',
+    group: 'process',
+    tone: 'bg-amber-50 text-amber-700 ring-amber-200',
+    description: 'La solicitud está pendiente de aprobación o efectividad.',
+  },
+  'Sin status': {
+    label: 'Sin status',
+    group: 'unknown',
+    tone: 'bg-zinc-100 text-zinc-600 ring-zinc-200',
+    description: 'La póliza del plan actual no trae status en Radius.',
+  },
+  'No coincide': {
+    label: 'No coincide',
+    group: 'unknown',
+    tone: 'bg-violet-50 text-violet-700 ring-violet-200',
+    description:
+      'El plan del crosswalk no aparece en las pólizas exportadas de Radius. Requiere revisión.',
+  },
+};
+
+export function radiusStatusMeta(status, matched = true) {
+  if (!matched) return RADIUS_STATUS_META['No coincide'];
+
+  const value = String(status || '').trim();
+
+  if (!value) return RADIUS_STATUS_META['Sin status'];
+
+  const key = Object.keys(RADIUS_STATUS_META).find(
+    (candidate) => candidate.toLowerCase() === value.toLowerCase()
+  );
+
+  return (
+    RADIUS_STATUS_META[key] || {
+      label: value,
+      group: 'unknown',
+      tone: 'bg-zinc-100 text-zinc-600 ring-zinc-200',
+      description: 'Status no reconocido.',
+    }
+  );
+}
+
+export function radiusStatusGroup(status, matched = true) {
+  return radiusStatusMeta(status, matched).group;
+}
+
 export const CROSSWALK_ACTIONS = {
   change: {
     label: 'Cambiar plan',
@@ -102,7 +202,7 @@ export function normalizePlanKey(contract, plan) {
 
 export function planKeyFromText(value) {
   const text = String(value || '').toUpperCase();
-  const match = text.match(/([A-Z]\d{4})\s*[- ]?\s*(\d{1,3})(?:-\d{3})?/);
+  const match = text.match(/([A-Z]\d{4})\s*[|\- ]*\s*(\d{1,3})(?:-\d{3})?/);
 
   return match ? normalizePlanKey(match[1], match[2]) : null;
 }
