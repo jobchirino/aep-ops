@@ -176,3 +176,21 @@ model CommissionablePlan {
   @@index([planId])
   @@index([carrier, state, year])
 }
+
+model PlanCrosswalk {
+  id                 String   @id @default(cuid())
+  previousContractId String?
+  previousPlanId     String?
+  previousPlanName   String?
+  currentContractId  String?
+  currentPlanId      String?
+  currentPlanName    String?
+  status             String
+  previousKey        String?
+  currentKey         String?
+  createdAt          DateTime @default(now())
+
+  @@index([previousKey])
+  @@index([currentKey])
+  @@index([status])
+}

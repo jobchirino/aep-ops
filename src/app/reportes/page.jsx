@@ -1,7 +1,7 @@
 // src/app/reportes/page.jsx
 import Image from 'next/image';
 import Link from 'next/link';
-import { ArrowLeft, Download, Target } from 'lucide-react';
+import { ArrowLeft, Download, GitCompare, Target } from 'lucide-react';
 import { prisma } from '@/lib/prisma';
 import { APP_TIME_ZONE } from '@/lib/datetime';
 import { getDiscardReason } from '@/lib/discard-reasons';
@@ -247,13 +247,20 @@ export default async function ReportPage() {
           </div>
         </div>
 
-        <div className="no-print flex items-center gap-2">
+        <div className="no-print flex flex-wrap items-center gap-2">
           <Link
             href="/"
             className="inline-flex items-center gap-1 rounded-xl border border-zinc-200 bg-white px-3 py-2 text-xs font-semibold text-zinc-600 transition hover:border-zinc-300 hover:text-zinc-800"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             Volver
+          </Link>
+          <Link
+            href="/reportes/crosswalk-2027"
+            className="inline-flex items-center gap-1 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700 transition hover:border-rose-300 hover:bg-rose-100"
+          >
+            <GitCompare className="h-3.5 w-3.5" />
+            Crosswalk 2027
           </Link>
           <PrintButton />
         </div>

@@ -79,7 +79,14 @@ Cada cliente de AEP proviene de una de 5 categorías: `NO_RENOVABLE`, `NO_COMISI
 - No se crean clientes nuevos ni se duplican casos: un cliente solo puede tener un caso AEP.
 - Los casos `CLOVER_REENROLL` **sí cuentan** para la meta de 50; la meta solo excluye `ENTRANTE`.
 
-### 4.7 Reporte ejecutivo
+### 4.7 Crosswalk 2027
+- La ruta pública `/reportes/crosswalk-2027` cruza el plan actual de cada cliente con el `PlanCrosswalk` 2027.
+- Incluye clientes con y sin caso AEP. Para clientes sin AEP usa la póliza más reciente de Radius.
+- Acciones: `Terminated` y `Consolidated` = cambiar; `SAR` = chequear si el área reducida excluye al cliente y, si aplica, cambiar; `SAE` = informar.
+- `Renewal Plan`, `New Plan` e `Initial Contract` no generan acción.
+- Cada fila incluye el plan actual, el cruce con el crosswalk, el status, la etapa AEP y un enlace directo a Radius.
+
+### 4.8 Reporte ejecutivo
 - La ruta pública `/reportes` muestra un resumen por categoría (sin Entrantes) con totales de clientes, cerrados, pendientes, en proceso, sin contactar y descartados.
 - Los grupos son excluyentes: cerrados (`CERRADO_DOCS_ENVIADOS`), en proceso, sin contactar y descartados. Pendientes totales = en proceso + sin contactar.
 - La sección de descartados muestra el motivo resumido de la última nota del caso. Si no hay motivo identificable, el cliente aparece en la lista **Sin motivo registrado**.

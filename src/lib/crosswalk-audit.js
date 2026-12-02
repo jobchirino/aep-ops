@@ -1,0 +1,187 @@
+// src/lib/crosswalk-audit.js
+import { prisma } from '@/lib/prisma';
+import {
+  actionForStatuses,
+  latestPolicy,
+  planKeyFromText,
+} from '@/lib/crosswalk';
+
+const ACTION_PRIORITY = {
+  change: 0,
+  check: 1,
+  inform: 2,
+};
+
+/**
+ * Cruza los planes actuales de los clientes con el Plan Crosswalk 2027.
+ * Para clientes con AEP usa el plan actual del caso. Para clientes sin AEP
+ * usa la póliza más reciente de Radius.
+ */
+export async function getCrosswalkAudit() {
+  const [crosswalkRows, clients] = await Promise.all([
+    prisma.planCrosswalk.findMany({
+      select: {
+        previousKey: true,
+        currentKey: true,
+        previousPlanName: true,
+        currentPlanName: true,
+        status: true,
+      },
+    }),
+    prisma.client.findMany({
+      select: {
+        id: true,
+        fullName: true,
+        state: true,
+        radiusUrl: true,
+        rawPoliciesJson: true,
+        aepCases: {
+          orderBy: { createdAt: 'asc' },
+          select: {
+            category: true,
+            stage: true,
+            currentPlanId: true,
+            currentPlanName: true,
+            targetPlanId: true,
+            targetPlanName: true,
+            assignedTo: { select: { name: true } },
+          },
+        },
+      },
+    }),
+  ]);
+
+  const byKey = new Map();
+
+  function registerKey(key, item) {
+    if (!key) return;
+
+    if (!byKey.has(key)) {
+      byKey.set(key, {
+        statuses: new Set(),
+        previousPlanName: null,
+        currentPlanName: null,
+      });
+    }
+
+    const entry = byKey.get(key);
+    entry.statuses.add(item.status);
+
+    if (!entry.previousPlanName && item.previousPlanName) {
+      entry.previousPlanName = item.previousPlanName;
+    }
+
+    if (!entry.currentPlanName && item.currentPlanName) {
+      entry.currentPlanName = item.currentPlanName;
+    }
+  }
+
+  for (const row of crosswalkRows) {
+    const item = {
+      status: row.status,
+      previousPlanName: row.previousPlanName,
+      currentPlanName: row.currentPlanName,
+    };
+
+    registerKey(row.previousKey, item);
+    registerKey(row.currentKey, item);
+  }
+
+  const rows = [];
+
+  for (const client of clients) {
+    let matchedKey = null;
+    let matchedEntry = null;
+    let planId = null;
+    let planName = null;
+    let aepCase = null;
+
+    if (client.aepCases.length > 0) {
+      for (const candidateCase of client.aepCases) {
+        const keys = [
+          planKeyFromText(candidateCase.currentPlanId),
+          planKeyFromText(candidateCase.currentPlanName),
+        ].filter(Boolean);
+
+        const foundKey = keys.find((key) => byKey.has(key));
+
+        if (foundKey) {
+          matchedKey = foundKey;
+          matchedEntry = byKey.get(foundKey);
+          aepCase = candidateCase;
+          planId = candidateCase.currentPlanId || foundKey;
+          planName = candidateCase.currentPlanName;
+          break;
+        }
+      }
+
+      if (!matchedEntry) continue;
+    } else {
+      const policy = latestPolicy(client.rawPoliciesJson);
+      const key = planKeyFromText(policy?.product);
+
+      if (!key || !byKey.has(key)) continue;
+
+      matchedKey = key;
+      matchedEntry = byKey.get(key);
+      planId = key;
+      planName = policy?.product || key;
+    }
+
+    const statuses = [...matchedEntry.statuses];
+    const action = actionForStatuses(statuses);
+
+    if (action === 'none') continue;
+
+    rows.push({
+      id: client.id,
+      name: client.fullName,
+      state: client.state,
+      radiusUrl: client.radiusUrl,
+      planKey: matchedKey,
+      planId,
+      planName,
+      previousPlanName: matchedEntry.previousPlanName,
+      crosswalkPlanName: matchedEntry.currentPlanName,
+      statuses,
+      action,
+      hasAep: client.aepCases.length > 0,
+      category: aepCase?.category || null,
+      stage: aepCase?.stage || null,
+      assignedTo: aepCase?.assignedTo?.name || null,
+      targetPlan:
+        [aepCase?.targetPlanId, aepCase?.targetPlanName].filter(Boolean).join(' · ') ||
+        null,
+    });
+  }
+
+  rows.sort((left, right) => {
+    if (ACTION_PRIORITY[left.action] !== ACTION_PRIORITY[right.action]) {
+      return ACTION_PRIORITY[left.action] - ACTION_PRIORITY[right.action];
+    }
+
+    return left.name.localeCompare(right.name, 'es');
+  });
+
+  const counts = {
+    total: rows.length,
+    change: rows.filter((row) => row.action === 'change').length,
+    check: rows.filter((row) => row.action === 'check').length,
+    inform: rows.filter((row) => row.action === 'inform').length,
+    withAep: rows.filter((row) => row.hasAep).length,
+    withoutAep: rows.filter((row) => !row.hasAep).length,
+    aepOpen: rows.filter(
+      (row) =>
+        row.hasAep &&
+        !['CERRADO_DOCS_ENVIADOS', 'DESCARTADO'].includes(row.stage)
+    ).length,
+    aepClosed: rows.filter(
+      (row) => row.hasAep && row.stage === 'CERRADO_DOCS_ENVIADOS'
+    ).length,
+    aepDiscarded: rows.filter(
+      (row) => row.hasAep && row.stage === 'DESCARTADO'
+    ).length,
+  };
+
+  return { rows, counts };
+}
