@@ -53,6 +53,7 @@ export async function completeFollowUpAction(formData) {
     ]);
 
     revalidatePath('/');
+    revalidatePath('/sep-2027');
     revalidatePath('/pendientes');
     revalidatePath(`/cases/${aepCase.id}`);
   } catch (error) {

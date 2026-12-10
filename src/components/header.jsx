@@ -44,7 +44,7 @@ export default function Header({ user }) {
           <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-zinc-200 bg-white p-0.5 shadow-sm dark:border-zinc-700">
             <Image
               src="/img/logo.png"
-              alt="AEP Ops 2027"
+              alt="Medicare Ops"
               width={1545}
               height={1999}
               priority
@@ -54,14 +54,14 @@ export default function Header({ user }) {
           <span className="min-w-0">
             <span className="flex items-baseline gap-1.5">
               <span className="truncate text-sm font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
-                AEP Ops
+                Medicare Ops
               </span>
               <span className="rounded-md bg-zinc-100 px-1.5 py-0.5 text-[10px] font-semibold text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">
                 2027
               </span>
             </span>
             <span className="hidden text-[11px] text-zinc-500 sm:block dark:text-zinc-400">
-              Medicare · EduFuture
+              Clientes · Planes · Retención
             </span>
           </span>
         </Link>

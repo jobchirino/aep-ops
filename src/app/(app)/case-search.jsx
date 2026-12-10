@@ -10,6 +10,8 @@ export default function CaseSearch({
   currentStage,
   currentAgent,
   currentCategory,
+  currentSubcategory = '',
+  basePath = '/',
 }) {
   const router = useRouter();
   const [value, setValue] = useState(currentQuery || '');
@@ -18,6 +20,7 @@ export default function CaseSearch({
     stage: currentStage,
     agent: currentAgent,
     category: currentCategory,
+    subcategory: currentSubcategory,
   });
   const initializedRef = useRef(false);
 
@@ -26,8 +29,9 @@ export default function CaseSearch({
       stage: currentStage,
       agent: currentAgent,
       category: currentCategory,
+      subcategory: currentSubcategory,
     };
-  }, [currentStage, currentAgent, currentCategory]);
+  }, [currentStage, currentAgent, currentCategory, currentSubcategory]);
 
   useEffect(() => {
     if (!initializedRef.current) {
@@ -37,38 +41,40 @@ export default function CaseSearch({
 
     const timer = window.setTimeout(() => {
       const term = value.trim();
-      const { stage, agent, category } = filtersRef.current;
+      const { stage, agent, category, subcategory } = filtersRef.current;
       const params = new URLSearchParams();
 
       if (category) params.set('category', category);
+      if (subcategory) params.set('subcategory', subcategory);
       if (stage) params.set('stage', stage);
       if (agent && agent !== 'all') params.set('agent', agent);
       if (term.length >= 2) params.set('q', term);
 
       const query = params.toString();
       startTransition(() => {
-        router.replace(query ? `/?${query}` : '/');
+        router.replace(query ? `${basePath}?${query}` : basePath);
       });
     }, 350);
 
     return () => window.clearTimeout(timer);
-  }, [value, router, startTransition]);
+  }, [value, router, startTransition, basePath]);
 
   function handleSubmit(event) {
     event.preventDefault();
 
     const term = value.trim();
-    const { stage, agent, category } = filtersRef.current;
+    const { stage, agent, category, subcategory } = filtersRef.current;
     const params = new URLSearchParams();
 
     if (category) params.set('category', category);
+    if (subcategory) params.set('subcategory', subcategory);
     if (stage) params.set('stage', stage);
     if (agent && agent !== 'all') params.set('agent', agent);
     if (term.length >= 2) params.set('q', term);
 
     const query = params.toString();
     startTransition(() => {
-      router.replace(query ? `/?${query}` : '/');
+      router.replace(query ? `${basePath}?${query}` : basePath);
     });
   }
 

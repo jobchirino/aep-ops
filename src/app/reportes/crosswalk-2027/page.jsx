@@ -66,7 +66,7 @@ export default async function CrosswalkReportPage() {
           <span className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-zinc-200 bg-white p-1 shadow-sm">
             <Image
               src="/img/logo.png"
-              alt="AEP Ops 2027"
+              alt="Medicare Ops"
               width={1545}
               height={1999}
               priority
@@ -75,7 +75,7 @@ export default async function CrosswalkReportPage() {
           </span>
           <div>
             <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-rose-600">
-              AEP 2027 · Plan Crosswalk
+              Medicare Ops · Plan Crosswalk
             </p>
             <h1 className="mt-0.5 text-2xl font-semibold tracking-tight text-zinc-950">
               Qué hacer con cada cliente

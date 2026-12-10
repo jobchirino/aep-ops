@@ -88,13 +88,20 @@ Cada cliente de AEP proviene de una de 5 categorías: `NO_RENOVABLE`, `NO_COMISI
 - El status de la póliza actual se importa desde el snapshot de Radius (`prisma/import-radius-status.mjs`) a `RadiusPolicyStatus`. `Active` cuenta como activo; `Termed`, `Canceled` y `Lapsed` como no activos; `Submitted` y `Pending` como en proceso; vacío o sin coincidencia como sin dato.
 - La tabla del reporte permite filtrar por grupo de status, acción, caso AEP, estado y búsqueda. El PDF incluye la columna y la leyenda de status.
 
-### 4.8 SAR 2027
+### 4.8 SEP 2027
+- La ruta `/sep-2027` muestra los casos SEP 2027 creados desde el crosswalk.
+- `AepCase` ahora tiene `campaign` (`AEP_2027` o `SEP_2027`), `subcategory` y `crosswalkStatuses`.
+- Los status Terminated/Consolidated se guardan como `NO_RENOVABLE` con subcategoría `TERMINATED`, `CONSOLIDATED` o `MIXED`. SAR y SAE tienen categorías propias.
+- Los casos SEP se generan con `prisma/seed-sep-2027-cases.mjs`; el script es idempotente y no resetea etapa, agente ni notas de casos existentes.
+- AEP y SEP usan las mismas etapas, búsqueda, asignación, seguimiento y cierre.
+
+### 4.9 SAR 2027
 - La ruta pública `/sar-2027` muestra únicamente los clientes con SAR activo (`Active` + acción `check`).
 - Separa los que ya tienen plan nuevo asignado de los pendientes de validar área.
 - La vista es mobile-friendly: tarjetas en pantallas pequeñas y tablas en desktop, con botón directo a Radius.
 - El SAR sigue requiriendo validación manual de área por ciudad/ZIP; el crosswalk no incluye áreas de servicio.
 
-### 4.9 Reporte ejecutivo
+### 4.10 Reporte ejecutivo
 - La ruta pública `/reportes` muestra un resumen por categoría (sin Entrantes) con totales de clientes, cerrados, pendientes, en proceso, sin contactar y descartados.
 - Los grupos son excluyentes: cerrados (`CERRADO_DOCS_ENVIADOS`), en proceso, sin contactar y descartados. Pendientes totales = en proceso + sin contactar.
 - La sección de descartados muestra el motivo resumido de la última nota del caso. Si no hay motivo identificable, el cliente aparece en la lista **Sin motivo registrado**.

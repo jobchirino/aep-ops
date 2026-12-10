@@ -17,7 +17,11 @@ import {
   updateStageAction,
 } from '@/app/actions/caseDetailActions';
 import { CASE_STAGES } from '@/lib/case-stages';
-import { CASE_CATEGORIES } from '@/lib/case-categories';
+import {
+  CASE_CATEGORIES,
+  CASE_SUBCATEGORY_BY_VALUE,
+  SEP_CATEGORIES,
+} from '@/lib/case-categories';
 import AgentSelect from '@/components/agent-select';
 import FollowUpEditor from '@/components/follow-up-editor';
 
@@ -46,6 +50,16 @@ const CATEGORY_STYLES = {
     label: 'Entrante / Cambio de plan',
     className:
       'bg-cyan-50 text-cyan-700 ring-cyan-200 dark:bg-cyan-500/10 dark:text-cyan-300 dark:ring-cyan-500/30',
+  },
+  SAR: {
+    label: 'SAR · Reducción de área',
+    className:
+      'bg-amber-50 text-amber-700 ring-amber-200 dark:bg-amber-500/10 dark:text-amber-300 dark:ring-amber-500/30',
+  },
+  SAE: {
+    label: 'SAE · Expansión de área',
+    className:
+      'bg-sky-50 text-sky-700 ring-sky-200 dark:bg-sky-500/10 dark:text-sky-300 dark:ring-sky-500/30',
   },
 };
 
@@ -142,6 +156,11 @@ export default function CaseHeader({ aepCase, client, currentUser, agents }) {
   }
 
   const category = CATEGORY_STYLES[categoryValue] || CATEGORY_STYLES.CANCELADO;
+  const categoryOptions =
+    aepCase.campaign === 'SEP_2027' ? SEP_CATEGORIES : CASE_CATEGORIES;
+  const subcategory = aepCase.subcategory
+    ? CASE_SUBCATEGORY_BY_VALUE[aepCase.subcategory]
+    : null;
   const address = fullAddress(client);
   const phone = client.phone || client.cell;
   const isLead = client.source === 'LEAD';
@@ -180,6 +199,11 @@ export default function CaseHeader({ aepCase, client, currentUser, agents }) {
               >
                 {category.label}
               </span>
+              {subcategory ? (
+                <span className="inline-flex items-center rounded-full bg-zinc-100 px-2 py-0.5 text-[10px] font-medium text-zinc-600 ring-1 ring-inset ring-zinc-200 dark:bg-zinc-800 dark:text-zinc-300 dark:ring-zinc-700">
+                  {subcategory.label}
+                </span>
+              ) : null}
               {isLead ? (
                 <span className="inline-flex items-center rounded-full bg-cyan-50 px-2 py-0.5 text-[10px] font-semibold text-cyan-700 ring-1 ring-inset ring-cyan-200 dark:bg-cyan-500/10 dark:text-cyan-300 dark:ring-cyan-500/30">
                   Lead
@@ -231,7 +255,7 @@ export default function CaseHeader({ aepCase, client, currentUser, agents }) {
                 disabled={pending}
                 className={selectClasses}
               >
-                {CASE_CATEGORIES.map((option) => (
+                {categoryOptions.map((option) => (
                   <option key={option.value} value={option.value}>
                     {option.label}
                   </option>

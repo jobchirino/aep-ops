@@ -59,6 +59,7 @@ export async function logNcSmsAction(caseId) {
     ]);
 
     revalidatePath('/');
+    revalidatePath('/sep-2027');
     revalidatePath(`/cases/${aepCase.id}`);
 
     return {

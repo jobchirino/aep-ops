@@ -6,8 +6,8 @@ import LoginForm from './login-form';
 import QuickAccess from './quick-access';
 
 export const metadata = {
-  title: 'Iniciar sesión · AEP Ops 2027',
-  description: 'Acceso al sistema operativo AEP Medicare de EduFuture.',
+  title: 'Iniciar sesión · Medicare Ops 2027',
+  description: 'Acceso a Medicare Ops de EduFuture.',
 };
 
 // La comprobación de sesión se resuelve antes de renderizar para poder
@@ -42,10 +42,11 @@ export default async function LoginPage() {
               <HeartPulse className="h-7 w-7" />
             </span>
             <h1 className="text-xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
-              AEP Ops <span className="text-sky-600 dark:text-sky-400">2027</span>
+              Medicare Ops{' '}
+              <span className="text-sky-600 dark:text-sky-400">2027</span>
             </h1>
             <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
-              Sistema Operativo Medicare · EduFuture
+              Clientes · Planes · Retención
             </p>
           </div>
 
@@ -63,7 +64,7 @@ export default async function LoginPage() {
 
         <p className="mt-4 flex items-center justify-center gap-1.5 text-[11px] text-zinc-400 dark:text-zinc-500">
           <ShieldCheck className="h-3.5 w-3.5" />
-          Acceso restringido al equipo AEP
+          Acceso restringido al equipo Medicare Ops
         </p>
       </div>
     </div>

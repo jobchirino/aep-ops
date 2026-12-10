@@ -117,7 +117,7 @@ export default async function SarReviewPage() {
             <span className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-zinc-200 bg-white p-1">
               <Image
                 src="/img/logo.png"
-                alt="AEP Ops 2027"
+                alt="Medicare Ops"
                 width={1545}
                 height={1999}
                 priority
@@ -126,7 +126,7 @@ export default async function SarReviewPage() {
             </span>
             <div className="min-w-0">
               <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-rose-600">
-                AEP 2027 · SAR
+                Medicare Ops · SAR
               </p>
               <h1 className="mt-0.5 text-xl font-semibold tracking-tight text-zinc-950 sm:text-2xl">
                 Clientes SAR activos

@@ -128,6 +128,7 @@ async function findCase(caseId) {
       clientId: true,
       client: { select: { mbi: true } },
       category: true,
+      subcategory: true,
       stage: true,
       assignedToId: true,
       assignedTo: { select: { id: true, name: true, shortCode: true } },
@@ -140,6 +141,7 @@ async function findCase(caseId) {
 function revalidateCase(caseId) {
   revalidatePath(`/cases/${caseId}`);
   revalidatePath('/');
+  revalidatePath('/sep-2027');
 }
 
 /**
@@ -222,6 +224,15 @@ export async function updateCategoryAction(caseId, nextCategory) {
     return { ok: true, category: nextCategory, label: categoryInfo.label };
   }
 
+  const nextSubcategory =
+    nextCategory === 'SAR'
+      ? 'AREA_REDUCTION'
+      : nextCategory === 'SAE'
+        ? 'AREA_EXPANSION'
+        : nextCategory === 'NO_RENOVABLE'
+          ? aepCase.subcategory
+          : null;
+
   const content = `Cambió la categoría a ${categoryInfo.label}`;
   const radiusFormattedNote = formatRadiusNote(user.shortCode, content);
 
@@ -229,7 +240,7 @@ export async function updateCategoryAction(caseId, nextCategory) {
     await prisma.$transaction([
       prisma.aepCase.update({
         where: { id: aepCase.id },
-        data: { category: nextCategory },
+        data: { category: nextCategory, subcategory: nextSubcategory },
       }),
       prisma.timelineEvent.create({
         data: {
@@ -1142,6 +1153,7 @@ export async function closeCaseAction(caseId, payload) {
     ]);
 
     revalidatePath('/');
+    revalidatePath('/sep-2027');
     revalidatePath(`/cases/${aepCase.id}`);
   } catch (error) {
     console.error('[caseDetailActions] Error al cerrar el caso:', error);

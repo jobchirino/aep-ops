@@ -84,6 +84,9 @@ export default async function CaseDetailPage({ params }) {
   const caseData = {
     id: aepCase.id,
     category: aepCase.category,
+    campaign: aepCase.campaign,
+    subcategory: aepCase.subcategory,
+    crosswalkStatuses: aepCase.crosswalkStatuses,
     stage: aepCase.stage,
     currentCarrier: aepCase.currentCarrier || '',
     currentPlanName: aepCase.currentPlanName || '',

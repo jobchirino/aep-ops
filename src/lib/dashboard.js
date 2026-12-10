@@ -6,8 +6,16 @@ import { GOAL_EXCLUDED_CATEGORY } from '@/lib/case-categories';
 
 const LIST_LIMIT = 300;
 
-function buildWhere({ stage, agent, category, userId, searchTerm }) {
-  const conditions = [];
+function buildWhere({
+  campaign,
+  stage,
+  agent,
+  category,
+  subcategory,
+  userId,
+  searchTerm,
+}) {
+  const conditions = [Prisma.sql`a.campaign = ${campaign}`];
 
   if (stage) {
     conditions.push(Prisma.sql`a.stage = ${stage}`);
@@ -15,6 +23,10 @@ function buildWhere({ stage, agent, category, userId, searchTerm }) {
 
   if (category) {
     conditions.push(Prisma.sql`a.category = ${category}`);
+  }
+
+  if (subcategory) {
+    conditions.push(Prisma.sql`a.subcategory = ${subcategory}`);
   }
 
   if (agent === 'mine') {
@@ -56,26 +68,51 @@ function buildWhere({ stage, agent, category, userId, searchTerm }) {
  * 1. Totales globales por categoría y etapa cerrada.
  * 2. Lista filtrada con cliente, agente, bloqueo y última nota (LATERAL).
  */
-export async function getDashboardData({ stage, agent, category, userId, searchTerm }) {
-  const whereSql = buildWhere({ stage, agent, category, userId, searchTerm });
+export async function getDashboardData({
+  campaign = 'AEP_2027',
+  stage,
+  agent,
+  category,
+  subcategory,
+  userId,
+  searchTerm,
+}) {
+  const whereSql = buildWhere({
+    campaign,
+    stage,
+    agent,
+    category,
+    subcategory,
+    userId,
+    searchTerm,
+  });
 
   const [statsRows, rows] = await Promise.all([
     prisma.$queryRaw`
       SELECT
+        COUNT(*)::int AS "total",
         COUNT(*) FILTER (WHERE category = 'NO_RENOVABLE')::int AS "noRenovable",
         COUNT(*) FILTER (WHERE category = 'NO_COMISIONABLE')::int AS "noComisionable",
         COUNT(*) FILTER (WHERE category = 'CLOVER_REENROLL')::int AS "cloverReenroll",
         COUNT(*) FILTER (WHERE category = 'CANCELADO')::int AS "cancelado",
         COUNT(*) FILTER (WHERE category = 'ENTRANTE')::int AS "entrante",
+        COUNT(*) FILTER (WHERE category = 'SAR')::int AS "sar",
+        COUNT(*) FILTER (WHERE category = 'SAE')::int AS "sae",
+        COUNT(*) FILTER (WHERE "radiusStatus" = 'Active')::int AS "active",
         COUNT(*) FILTER (
           WHERE stage = 'CERRADO_DOCS_ENVIADOS'
             AND category <> ${GOAL_EXCLUDED_CATEGORY}
         )::int AS "closed"
       FROM "AepCase"
+      WHERE campaign = ${campaign}
     `,
     prisma.$queryRaw(Prisma.sql`
       SELECT
         a.id AS "id",
+        a.campaign AS "campaign",
+        a.subcategory AS "subcategory",
+        a."crosswalkStatuses" AS "crosswalkStatuses",
+        a."radiusStatus" AS "radiusStatus",
         a.stage AS "stage",
         a."currentPlanName" AS "currentPlanName",
         a."currentCarrier" AS "currentCarrier",
@@ -114,16 +151,24 @@ export async function getDashboardData({ stage, agent, category, userId, searchT
   ]);
 
   const stats = statsRows[0] || {
+    total: 0,
     noRenovable: 0,
     noComisionable: 0,
     cloverReenroll: 0,
     cancelado: 0,
     entrante: 0,
+    sar: 0,
+    sae: 0,
+    active: 0,
     closed: 0,
   };
 
   const cases = rows.map((row) => ({
     id: row.id,
+    campaign: row.campaign,
+    subcategory: row.subcategory,
+    crosswalkStatuses: row.crosswalkStatuses,
+    radiusStatus: row.radiusStatus,
     stage: row.stage,
     currentPlanName: row.currentPlanName,
     currentCarrier: row.currentCarrier,
@@ -158,11 +203,6 @@ export async function getDashboardData({ stage, agent, category, userId, searchT
   return {
     cases,
     stats,
-    totalCases:
-      stats.noRenovable +
-      stats.noComisionable +
-      stats.cloverReenroll +
-      stats.cancelado +
-      stats.entrante,
+    totalCases: stats.total,
   };
 }

@@ -38,8 +38,9 @@ export async function createCaseForClientAction(input) {
     return { ok: false, error: 'El cliente o lead no existe.' };
   }
 
+  const campaign = 'AEP_2027';
   const existingCase = await prisma.aepCase.findFirst({
-    where: { clientId: client.id },
+    where: { clientId: client.id, campaign },
     select: { id: true },
   });
 
@@ -85,6 +86,7 @@ export async function createCaseForClientAction(input) {
       data: {
         clientId: client.id,
         category,
+        campaign,
         stage: 'SIN_CONTACTAR',
         assignedToId,
         currentCarrier,

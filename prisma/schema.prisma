@@ -73,7 +73,10 @@ model AepCase {
   client              Client    @relation(fields: [clientId], references: [id], onDelete: Cascade)
 
   // Clasificación AEP inicial (del Excel AEP 2027)
-  category            String    // NO_RENOVABLE | NO_COMISIONABLE | CANCELADO | ENTRANTE
+  category            String    // NO_RENOVABLE | NO_COMISIONABLE | CANCELADO | ENTRANTE | SAR | SAE
+  campaign            String    @default("AEP_2027") // AEP_2027 | SEP_2027
+  subcategory         String?   // TERMINATED | CONSOLIDATED | MIXED | AREA_REDUCTION | AREA_EXPANSION
+  crosswalkStatuses   Json?     // Status originales del Plan Crosswalk
   currentCarrier      String?
   currentPlanName     String?
   currentPlanId       String?   // Código limpio ej: H5521-419
@@ -123,9 +126,13 @@ model AepCase {
 
   timeline            TimelineEvent[]
 
+  @@unique([clientId, campaign])
   @@index([category])
   @@index([stage])
   @@index([assignedToId])
+  @@index([campaign, stage])
+  @@index([campaign, category])
+  @@index([campaign, assignedToId])
 }
 
 // Snapshot de pólizas exportadas desde Radius. Se usa para conocer el status

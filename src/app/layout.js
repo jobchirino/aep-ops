@@ -12,8 +12,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata = {
-  title: 'AEP Ops 2027 · Medicare',
-  description: 'Sistema operativo AEP Medicare de EduFuture.',
+  title: 'Medicare Ops 2027',
+  description: 'Operaciones de clientes, planes y retención Medicare de EduFuture.',
   icons: {
     icon: [{ url: '/img/logo.png', type: 'image/png' }],
     shortcut: '/img/logo.png',

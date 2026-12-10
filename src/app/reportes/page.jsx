@@ -227,7 +227,7 @@ export default async function ReportPage() {
           <span className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-zinc-200 bg-white p-1 shadow-sm">
             <Image
               src="/img/logo.png"
-              alt="AEP Ops 2027"
+              alt="Medicare Ops"
               width={1545}
               height={1999}
               priority
