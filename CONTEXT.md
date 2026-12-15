@@ -94,6 +94,7 @@ Cada cliente de AEP proviene de una de 5 categorías: `NO_RENOVABLE`, `NO_COMISI
 - Los status Terminated/Consolidated se guardan como `NO_RENOVABLE` con subcategoría `TERMINATED`, `CONSOLIDATED` o `MIXED`. SAR y SAE tienen categorías propias.
 - Los casos SEP se generan con `prisma/seed-sep-2027-cases.mjs`; el script es idempotente y no resetea etapa, agente ni notas de casos existentes.
 - AEP y SEP usan las mismas etapas, búsqueda, asignación, seguimiento y cierre.
+- Los casos SEP con subcategoría `CONSOLIDATED` tienen la opción **Cierre por cambio automático**: pasan a `CERRADO_DOCS_ENVIADOS` sin checklist, fechas ni documentos y generan una nota en el timeline. `TERMINATED` y `MIXED` no tienen esta opción. El cierre normal guarda `closureType = DOCS_SENT` y el automático `AUTO_CONSOLIDATED`.
 
 ### 4.9 Cancelados por verificar
 - La ruta `/cancelados-por-verificar` lista los 78 clientes del reporte `report_26_12_11.csv` cuya última póliza es `Termed` o `Canceled` y que no tienen fecha útil en las notas.

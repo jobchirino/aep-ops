@@ -1134,6 +1134,7 @@ export async function closeCaseAction(caseId, payload) {
           targetPlanName,
           docsChecklist: checklist,
           docsReady: true,
+          closureType: 'DOCS_SENT',
           soaDate,
           enrollmentDate,
           nextFollowUpAt: null,
@@ -1161,4 +1162,84 @@ export async function closeCaseAction(caseId, payload) {
   }
 
   redirect('/');
+}
+
+/**
+ * Cierre por cambio automático para casos con plan consolidado.
+ * No requiere documentos, fechas ni plan nuevo: el cambio se hizo automático.
+ */
+export async function closeCaseByAutomaticChangeAction(caseId) {
+  const user = await requireUser();
+
+  const aepCase = await prisma.aepCase.findUnique({
+    where: { id: String(caseId || '').trim() },
+    select: {
+      id: true,
+      stage: true,
+      subcategory: true,
+    },
+  });
+
+  if (!aepCase) {
+    return { ok: false, error: 'El caso no existe.' };
+  }
+
+  if (aepCase.subcategory !== 'CONSOLIDATED') {
+    return {
+      ok: false,
+      error: 'El cierre por cambio automático solo está disponible para casos Consolidated.',
+    };
+  }
+
+  if (aepCase.stage === 'CERRADO_DOCS_ENVIADOS') {
+    return { ok: false, error: 'Este caso ya está cerrado.' };
+  }
+
+  const content =
+    'Cierre por cambio automático: el plan del cliente es consolidado y el cambio al otro plan se realizó automáticamente.';
+  const radiusFormattedNote = formatRadiusNote(user.shortCode, content);
+
+  try {
+    await prisma.$transaction([
+      prisma.aepCase.update({
+        where: { id: aepCase.id },
+        data: {
+          stage: 'CERRADO_DOCS_ENVIADOS',
+          closureType: 'AUTO_CONSOLIDATED',
+          docsReady: false,
+          nextFollowUpAt: null,
+          followUpNote: null,
+          sentByTatiana: false,
+          sentAt: null,
+        },
+      }),
+      prisma.timelineEvent.create({
+        data: {
+          caseId: aepCase.id,
+          userId: user.id,
+          eventType: 'NOTE',
+          content,
+          radiusFormattedNote,
+        },
+      }),
+    ]);
+
+    revalidatePath('/');
+    revalidatePath('/sep-2027');
+    revalidatePath('/pendientes');
+    revalidatePath('/reportes');
+    revalidatePath(`/cases/${aepCase.id}`);
+
+    return {
+      ok: true,
+      stage: 'CERRADO_DOCS_ENVIADOS',
+      closureType: 'AUTO_CONSOLIDATED',
+    };
+  } catch (error) {
+    console.error('[caseDetailActions] Error al cerrar por cambio automático:', error);
+    return {
+      ok: false,
+      error: 'No se pudo cerrar el caso por cambio automático. Intenta de nuevo.',
+    };
+  }
 }

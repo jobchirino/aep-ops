@@ -110,6 +110,7 @@ export default async function CaseDetailPage({ params }) {
     caseNotesSummary: aepCase.caseNotesSummary || '',
     docsChecklist: aepCase.docsChecklist || {},
     docsReady: Boolean(aepCase.docsReady),
+    closureType: aepCase.closureType || null,
     soaDate: toDateInputValue(aepCase.soaDate),
     enrollmentDate: toDateInputValue(aepCase.enrollmentDate),
     sentAt: aepCase.sentAt ? toZonedDateInputs(aepCase.sentAt).date : '',

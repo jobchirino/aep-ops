@@ -118,6 +118,7 @@ model AepCase {
 
   docsChecklist       Json?     // { soa: false, enrollment: false, attestation: false, sou: false }
   docsReady           Boolean   @default(false)
+  closureType         String?   // DOCS_SENT | AUTO_CONSOLIDATED
   soaDate             DateTime?
   enrollmentDate      DateTime?
   sentByTatiana       Boolean   @default(false) // legacy: indica envío final

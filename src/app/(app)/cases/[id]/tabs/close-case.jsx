@@ -2,12 +2,14 @@
 
 // src/app/(app)/cases/[id]/tabs/close-case.jsx
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import {
   AlertTriangle,
   CalendarCheck2,
   CheckCircle2,
   FolderCheck,
   LoaderCircle,
+  RefreshCw,
   Save,
   Zap,
 } from 'lucide-react';
@@ -18,6 +20,7 @@ import {
 import {
   calculateDocumentDatesAction,
   closeCaseAction,
+  closeCaseByAutomaticChangeAction,
   saveDocsChecklistAction,
   saveTargetPlanAction,
 } from '@/app/actions/caseDetailActions';
@@ -77,10 +80,17 @@ export default function CloseCase({
   const [savingChecklist, setSavingChecklist] = useState(false);
   const [calculating, setCalculating] = useState(false);
   const [closing, setClosing] = useState(false);
+  const [autoClosing, setAutoClosing] = useState(false);
+  const [autoClosed, setAutoClosed] = useState(false);
   const [planSavedAt, setPlanSavedAt] = useState(null);
   const [error, setError] = useState('');
+  const router = useRouter();
 
   const isClosed = aepCase.stage === 'CERRADO_DOCS_ENVIADOS';
+  const isAutoClosed =
+    (isClosed && aepCase.closureType === 'AUTO_CONSOLIDATED') || autoClosed;
+  const isConsolidated = aepCase.subcategory === 'CONSOLIDATED';
+  const showAutoClose = isConsolidated && !isClosed && !autoClosed;
   const requiredDocs = getRequiredDocsForCarrier(targetCarrier, checklist);
   const requiredItems = requiredDocs.items;
   const completedCount = requiredItems.filter((item) => item.checked).length;
@@ -93,6 +103,7 @@ export default function CloseCase({
 
   const canClose =
     !isClosed &&
+    !autoClosed &&
     hasPlanData &&
     allChecked &&
     hasDates &&
@@ -202,6 +213,57 @@ export default function CloseCase({
     }
   }
 
+  async function handleAutoClose() {
+    if (!showAutoClose || autoClosing) return;
+
+    const confirmed = window.confirm(
+      '¿Cerrar este caso por cambio automático? No se requerirán documentos ni fechas.'
+    );
+
+    if (!confirmed) return;
+
+    setAutoClosing(true);
+    setError('');
+
+    const result = await closeCaseByAutomaticChangeAction(caseId);
+
+    setAutoClosing(false);
+
+    if (!result?.ok) {
+      setError(result?.error || 'No se pudo cerrar el caso por cambio automático.');
+      return;
+    }
+
+    setAutoClosed(true);
+    router.refresh();
+  }
+
+  if (isAutoClosed) {
+    return (
+      <div className="space-y-4">
+        <div>
+          <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-50">
+            Cierre y documentos
+          </h2>
+          <p className="text-xs text-zinc-500 dark:text-zinc-400">
+            Cierre por cambio automático del plan consolidado.
+          </p>
+        </div>
+
+        <div className="flex items-start gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300">
+          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
+          <div>
+            <p className="font-semibold">Caso cerrado por cambio automático.</p>
+            <p className="mt-0.5 opacity-90">
+              El plan del cliente es consolidado y el cambio al otro plan se realizó
+              automáticamente. No se requieren documentos.
+            </p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   const disabledReason = !hasPlanData
     ? 'Confirma la aseguradora y el plan nuevo.'
     : !allChecked
@@ -232,6 +294,36 @@ export default function CloseCase({
             <p className="mt-0.5 opacity-90">
               Este caso ya está en la etapa final `CERRADO_DOCS_ENVIADOS`.
             </p>
+          </div>
+        </div>
+      ) : null}
+
+      {showAutoClose ? (
+        <div className="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-3 dark:border-emerald-500/30 dark:bg-emerald-500/5">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-emerald-700 dark:text-emerald-300">
+                <RefreshCw className="h-3.5 w-3.5" />
+                Cierre por cambio automático
+              </p>
+              <p className="mt-1 text-xs leading-relaxed text-emerald-800/80 dark:text-emerald-200/80">
+                Disponible porque este caso es <strong>Consolidated</strong>. Cierra el
+                caso sin necesidad de documentos, fechas ni plan nuevo.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={handleAutoClose}
+              disabled={autoClosing || closing || calculating}
+              className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {autoClosing ? (
+                <LoaderCircle className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <RefreshCw className="h-3.5 w-3.5" />
+              )}
+              Cerrar por cambio automático
+            </button>
           </div>
         </div>
       ) : null}
