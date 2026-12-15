@@ -145,6 +145,12 @@ export default async function DashboardPage({ searchParams }) {
 
         <div className="flex flex-wrap items-center gap-2">
           <Link
+            href="/cancelados-por-verificar"
+            className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-semibold text-rose-700 shadow-sm transition hover:border-rose-300 hover:bg-rose-100 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300"
+          >
+            Cancelados por verificar
+          </Link>
+          <Link
             href="/sep-2027"
             className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs font-semibold text-amber-700 shadow-sm transition hover:border-amber-300 hover:bg-amber-100 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300"
           >

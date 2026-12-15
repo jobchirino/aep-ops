@@ -19,6 +19,7 @@ model User {
   assignedCases AepCase[]      @relation("AssignedAgent")
   lockedCases   AepCase[]      @relation("LockedByAgent")
   timelineLogs  TimelineEvent[]
+  cancellationReviews CancellationReview[] @relation("CancellationReviewAssignee")
 }
 
 model Client {
@@ -59,6 +60,7 @@ model Client {
 
   aepCases        AepCase[]
   radiusPolicyStatuses RadiusPolicyStatus[]
+  cancellationReview CancellationReview?
 
   @@index([normalizedName])
   @@index([phoneNormalized])
@@ -223,4 +225,23 @@ model PlanCrosswalk {
   @@index([previousKey])
   @@index([currentKey])
   @@index([status])
+}
+
+// Lista de clientes cancelados/termed sin fecha en notas, para llamar y verificar.
+model CancellationReview {
+  id               String   @id @default(cuid())
+  clientId         String   @unique
+  client           Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  assignedToId     String
+  assignedTo       User     @relation("CancellationReviewAssignee", fields: [assignedToId], references: [id])
+
+  lastPlanStatus   String?
+  lastPlanProduct  String?
+  lastEffectiveDate String?
+  sourceFile       String?
+
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@index([assignedToId])
 }

@@ -95,13 +95,19 @@ Cada cliente de AEP proviene de una de 5 categorías: `NO_RENOVABLE`, `NO_COMISI
 - Los casos SEP se generan con `prisma/seed-sep-2027-cases.mjs`; el script es idempotente y no resetea etapa, agente ni notas de casos existentes.
 - AEP y SEP usan las mismas etapas, búsqueda, asignación, seguimiento y cierre.
 
-### 4.9 SAR 2027
+### 4.9 Cancelados por verificar
+- La ruta `/cancelados-por-verificar` lista los 78 clientes del reporte `report_26_12_11.csv` cuya última póliza es `Termed` o `Canceled` y que no tienen fecha útil en las notas.
+- Todos los agentes pueden ver el listado completo; el filtro por agente permite ver solo los asignados a JOB, MARIA o GABY.
+- La asignación es de 26 clientes por agente y se genera con `prisma/seed-cancellation-reviews.mjs`; el script no reasigna revisiones existentes.
+- La lista muestra datos básicos, plan actual, status, effective date y enlace directo a Radius. No modifica casos AEP/SEP.
+
+### 4.10 SAR 2027
 - La ruta pública `/sar-2027` muestra únicamente los clientes con SAR activo (`Active` + acción `check`).
 - Separa los que ya tienen plan nuevo asignado de los pendientes de validar área.
 - La vista es mobile-friendly: tarjetas en pantallas pequeñas y tablas en desktop, con botón directo a Radius.
 - El SAR sigue requiriendo validación manual de área por ciudad/ZIP; el crosswalk no incluye áreas de servicio.
 
-### 4.10 Reporte ejecutivo
+### 4.11 Reporte ejecutivo
 - La ruta pública `/reportes` muestra un resumen por categoría (sin Entrantes) con totales de clientes, cerrados, pendientes, en proceso, sin contactar y descartados.
 - Los grupos son excluyentes: cerrados (`CERRADO_DOCS_ENVIADOS`), en proceso, sin contactar y descartados. Pendientes totales = en proceso + sin contactar.
 - La sección de descartados muestra el motivo resumido de la última nota del caso. Si no hay motivo identificable, el cliente aparece en la lista **Sin motivo registrado**.

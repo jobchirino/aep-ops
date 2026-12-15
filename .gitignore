@@ -35,6 +35,7 @@ yarn-error.log*
 
 # Radius snapshot with client PII
 /data/report_26_12_01.csv
+/data/report_26_12_11.csv
 
 # vercel
 .vercel
