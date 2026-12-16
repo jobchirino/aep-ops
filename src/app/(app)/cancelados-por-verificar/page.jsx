@@ -1,40 +1,20 @@
 // src/app/(app)/cancelados-por-verificar/page.jsx
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { ExternalLink, Phone, Users } from 'lucide-react';
+import { Users } from 'lucide-react';
 import { getCurrentUser } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { getAgents } from '@/lib/users';
+import {
+  CANCELLATION_REVIEW_STATUSES,
+  CANCELLATION_REVIEW_STATUS_BY_VALUE,
+} from '@/lib/cancellation-review-statuses';
+import ReviewList from './review-list';
 
 export const instant = false;
 
-const PLAN_STATUS_STYLES = {
-  Termed: {
-    label: 'Termed',
-    className:
-      'bg-amber-50 text-amber-700 ring-amber-200 dark:bg-amber-500/10 dark:text-amber-300 dark:ring-amber-500/30',
-  },
-  Canceled: {
-    label: 'Canceled',
-    className:
-      'bg-rose-50 text-rose-700 ring-rose-200 dark:bg-rose-500/10 dark:text-rose-300 dark:ring-rose-500/30',
-  },
-};
-
 function firstValue(value) {
   return Array.isArray(value) ? value[0] : value;
-}
-
-function displayPhone(client) {
-  const phone = client.cell || client.phone || '';
-  if (client.phone && client.cell && client.phone !== client.cell) {
-    return `${client.phone} / ${client.cell}`;
-  }
-  return phone;
-}
-
-function callPhone(client) {
-  return client.cell || client.phone || '';
 }
 
 export default async function CanceledReviewPage({ searchParams }) {
@@ -46,8 +26,12 @@ export default async function CanceledReviewPage({ searchParams }) {
 
   const params = (await searchParams) || {};
   const agentParam = firstValue(params.agent);
+  const statusParam = firstValue(params.status);
   const agents = await getAgents();
   const selectedAgent = agents.find((agent) => agent.id === agentParam) || null;
+  const selectedStatus = CANCELLATION_REVIEW_STATUS_BY_VALUE[statusParam]
+    ? statusParam
+    : '';
 
   const reviews = await prisma.cancellationReview.findMany({
     include: {
@@ -84,9 +68,28 @@ export default async function CanceledReviewPage({ searchParams }) {
       reviews.filter((review) => review.assignedToId === agent.id).length,
     ])
   );
-  const visibleReviews = selectedAgent
+  const agentScopedReviews = selectedAgent
     ? reviews.filter((review) => review.assignedToId === selectedAgent.id)
     : reviews;
+  const countByStatus = Object.fromEntries(
+    CANCELLATION_REVIEW_STATUSES.map((status) => [
+      status.value,
+      agentScopedReviews.filter((review) => review.status === status.value).length,
+    ])
+  );
+  const visibleReviews = selectedStatus
+    ? agentScopedReviews.filter((review) => review.status === selectedStatus)
+    : agentScopedReviews;
+
+  function filterHref({ agentId = selectedAgent?.id || '', status = selectedStatus }) {
+    const nextParams = new URLSearchParams();
+
+    if (agentId) nextParams.set('agent', agentId);
+    if (status) nextParams.set('status', status);
+
+    const query = nextParams.toString();
+    return query ? `/cancelados-por-verificar?${query}` : '/cancelados-por-verificar';
+  }
 
   return (
     <div className="space-y-5">
@@ -114,7 +117,7 @@ export default async function CanceledReviewPage({ searchParams }) {
 
       <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Link
-          href="/cancelados-por-verificar"
+          href={filterHref({ agentId: '' })}
           className={`flex items-center gap-3 rounded-2xl border p-4 shadow-sm transition ${
             !selectedAgent
               ? 'border-sky-300 bg-sky-50/60 ring-2 ring-sky-500/10 dark:border-sky-500/40 dark:bg-sky-500/5'
@@ -141,11 +144,10 @@ export default async function CanceledReviewPage({ searchParams }) {
           return (
             <Link
               key={agent.id}
-              href={
-                active
-                  ? '/cancelados-por-verificar'
-                  : `/cancelados-por-verificar?agent=${agent.id}`
-              }
+              href={filterHref({
+                agentId: active ? '' : agent.id,
+                status: selectedStatus,
+              })}
               className={`flex items-center gap-3 rounded-2xl border p-4 shadow-sm transition ${
                 active
                   ? 'border-sky-300 bg-sky-50/60 ring-2 ring-sky-500/10 dark:border-sky-500/40 dark:bg-sky-500/5'
@@ -169,6 +171,41 @@ export default async function CanceledReviewPage({ searchParams }) {
         })}
       </section>
 
+      <section className="flex flex-wrap items-center gap-2 rounded-2xl border border-zinc-200 bg-white p-3 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+        <span className="px-1 text-[11px] font-semibold uppercase tracking-wide text-zinc-400 dark:text-zinc-500">
+          Estado
+        </span>
+        <Link
+          href={filterHref({ status: '' })}
+          className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold ring-1 ring-inset transition ${
+            !selectedStatus
+              ? 'bg-zinc-900 text-white ring-zinc-900 dark:bg-zinc-50 dark:text-zinc-900 dark:ring-zinc-50'
+              : 'bg-zinc-50 text-zinc-600 ring-zinc-200 hover:bg-zinc-100 dark:bg-zinc-800 dark:text-zinc-300 dark:ring-zinc-700'
+          }`}
+        >
+          Todos
+          <span className="tabular-nums opacity-70">{agentScopedReviews.length}</span>
+        </Link>
+        {CANCELLATION_REVIEW_STATUSES.map((status) => (
+          <Link
+            key={status.value}
+            href={filterHref({
+              status: selectedStatus === status.value ? '' : status.value,
+            })}
+            className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold ring-1 ring-inset transition ${
+              selectedStatus === status.value
+                ? `${status.className} ring-2`
+                : 'bg-zinc-50 text-zinc-600 ring-zinc-200 hover:bg-zinc-100 dark:bg-zinc-800 dark:text-zinc-300 dark:ring-zinc-700'
+            }`}
+          >
+            {status.label}
+            <span className="tabular-nums opacity-70">
+              {countByStatus[status.value] || 0}
+            </span>
+          </Link>
+        ))}
+      </section>
+
       <section className="overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
         <div className="flex flex-wrap items-center gap-2 border-b border-zinc-200 px-4 py-3 dark:border-zinc-800">
           <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-50">
@@ -186,129 +223,14 @@ export default async function CanceledReviewPage({ searchParams }) {
               · Todos los agentes
             </span>
           )}
+          {selectedStatus ? (
+            <span className="text-[11px] text-zinc-500 dark:text-zinc-400">
+              · {CANCELLATION_REVIEW_STATUS_BY_VALUE[selectedStatus].label}
+            </span>
+          ) : null}
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[1040px] border-collapse text-left">
-            <thead>
-              <tr className="border-b border-zinc-200 bg-zinc-50/80 text-[10px] font-semibold uppercase tracking-wide text-zinc-500 dark:border-zinc-800 dark:bg-zinc-950/40 dark:text-zinc-400">
-                <th className="px-4 py-3">Cliente</th>
-                <th className="px-4 py-3">Plan actual</th>
-                <th className="px-4 py-3">Asignado</th>
-                <th className="px-4 py-3 text-right">Acciones</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800">
-              {visibleReviews.length === 0 ? (
-                <tr>
-                  <td colSpan={4} className="px-4 py-14 text-center">
-                    <p className="text-sm font-medium text-zinc-600 dark:text-zinc-300">
-                      No hay clientes para este agente.
-                    </p>
-                  </td>
-                </tr>
-              ) : (
-                visibleReviews.map((review) => {
-                  const client = review.client;
-                  const statusInfo =
-                    PLAN_STATUS_STYLES[review.lastPlanStatus] || {
-                      label: review.lastPlanStatus || 'Sin status',
-                      className:
-                        'bg-zinc-100 text-zinc-600 ring-zinc-200 dark:bg-zinc-800 dark:text-zinc-300 dark:ring-zinc-700',
-                    };
-                  const phone = displayPhone(client);
-                  const callNumber = callPhone(client);
-                  const isCurrentUser = review.assignedToId === user.id;
-
-                  return (
-                    <tr
-                      key={review.id}
-                      className="align-top transition hover:bg-zinc-50/70 dark:hover:bg-zinc-800/30"
-                    >
-                      <td className="px-4 py-3">
-                        <p className="text-sm font-semibold text-zinc-900 dark:text-zinc-50">
-                          {client.fullName || 'Cliente sin nombre'}
-                        </p>
-                        <p className="mt-0.5 text-xs text-zinc-600 dark:text-zinc-300">
-                          {client.city || 'Sin ciudad'}
-                          {client.state ? `, ${client.state}` : ''}
-                        </p>
-                        <p className="mt-0.5 text-[11px] text-zinc-500 dark:text-zinc-400">
-                          {phone || 'Sin teléfono'}
-                        </p>
-                        {client.email ? (
-                          <p className="mt-0.5 break-all text-[11px] text-zinc-400 dark:text-zinc-500">
-                            {client.email}
-                          </p>
-                        ) : null}
-                      </td>
-
-                      <td className="px-4 py-3">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <span
-                            className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold ring-1 ring-inset ${statusInfo.className}`}
-                          >
-                            {statusInfo.label}
-                          </span>
-                          {review.lastEffectiveDate ? (
-                            <span className="text-[11px] text-zinc-400 dark:text-zinc-500">
-                              Efectiva {review.lastEffectiveDate}
-                            </span>
-                          ) : null}
-                        </div>
-                        <p
-                          className="mt-1 max-w-[300px] text-xs leading-relaxed text-zinc-700 dark:text-zinc-200"
-                          title={review.lastPlanProduct || ''}
-                        >
-                          {review.lastPlanProduct || 'Sin plan registrado'}
-                        </p>
-                      </td>
-
-                      <td className="px-4 py-3">
-                        <span className="inline-flex items-center gap-1.5 rounded-full bg-zinc-100 px-2 py-1 text-[11px] font-semibold text-zinc-700 ring-1 ring-inset ring-zinc-200 dark:bg-zinc-800 dark:text-zinc-300 dark:ring-zinc-700">
-                          {review.assignedTo.name}
-                          {isCurrentUser ? ' · Tú' : ''}
-                        </span>
-                        <p className="mt-1 text-[10px] uppercase tracking-wide text-zinc-400 dark:text-zinc-500">
-                          {review.assignedTo.shortCode}
-                        </p>
-                      </td>
-
-                      <td className="px-4 py-3">
-                        <div className="flex flex-col items-end gap-2 sm:flex-row sm:items-center sm:justify-end">
-                          {callNumber ? (
-                            <a
-                              href={`tel:${callNumber}`}
-                              className="inline-flex items-center gap-1 whitespace-nowrap rounded-xl border border-zinc-200 bg-white px-2.5 py-2 text-xs font-semibold text-zinc-700 shadow-sm transition hover:border-zinc-300 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:border-zinc-600"
-                            >
-                              <Phone className="h-3.5 w-3.5" />
-                              Llamar
-                            </a>
-                          ) : null}
-                          {client.radiusUrl ? (
-                            <a
-                              href={client.radiusUrl}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="inline-flex items-center gap-1 whitespace-nowrap rounded-xl bg-zinc-900 px-2.5 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-zinc-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/30 dark:bg-zinc-50 dark:text-zinc-900 dark:hover:bg-zinc-200"
-                            >
-                              Abrir en Radius
-                              <ExternalLink className="h-3.5 w-3.5" />
-                            </a>
-                          ) : (
-                            <span className="text-[11px] text-zinc-400 dark:text-zinc-500">
-                              Sin link de Radius
-                            </span>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
+        <ReviewList reviews={visibleReviews} currentUserId={user.id} />
       </section>
     </div>
   );

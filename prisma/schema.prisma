@@ -241,8 +241,12 @@ model CancellationReview {
   lastEffectiveDate String?
   sourceFile       String?
 
+  status           String   @default("SIN_VERIFICAR")
+  note             String?
+
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
 
   @@index([assignedToId])
+  @@index([status])
 }

@@ -101,6 +101,7 @@ Cada cliente de AEP proviene de una de 5 categorías: `NO_RENOVABLE`, `NO_COMISI
 - Todos los agentes pueden ver el listado completo; el filtro por agente permite ver solo los asignados a JOB, MARIA o GABY.
 - La asignación es de 26 clientes por agente y se genera con `prisma/seed-cancellation-reviews.mjs`; el script no reasigna revisiones existentes.
 - La lista muestra datos básicos, plan actual, status, effective date y enlace directo a Radius. No modifica casos AEP/SEP.
+- Cada revisión tiene un `status` (`SIN_VERIFICAR` por defecto, `PASSED_AWAY`, `POSIBLE_RECUPERACION`, `CANCELADO_SIN_POSIBLE_RECUPERACION`) y una `note`. `Posible recuperación` y `Cancelado sin posible recuperación` exigen nota; `Passed away` no. Solo el agente asignado puede actualizar estado y nota; todos pueden ver el listado completo.
 
 ### 4.10 SAR 2027
 - La ruta pública `/sar-2027` muestra únicamente los clientes con SAR activo (`Active` + acción `check`).
