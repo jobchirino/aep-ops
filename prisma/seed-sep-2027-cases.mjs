@@ -202,7 +202,21 @@ async function main() {
     let planName = null;
     let currentCarrier = null;
 
-    if (client.aepCases.length > 0) {
+    const latestRadius = latestRadiusPolicy(client.radiusPolicyStatuses || []);
+
+    if (latestRadius) {
+      const key =
+        latestRadius.planKey || planKeyFromText(latestRadius.product);
+
+      if (!key || !byKey.has(key)) continue;
+
+      matchedKey = key;
+      matchedStatuses = [...byKey.get(key)];
+      planId = key;
+      planName = latestRadius.product || key;
+      currentCarrier = latestRadius.carrier || null;
+      aepCase = null;
+    } else if (client.aepCases.length > 0) {
       for (const candidateCase of client.aepCases) {
         const keys = [
           planKeyFromText(candidateCase.currentPlanId),
@@ -244,7 +258,6 @@ async function main() {
       (policy) => policy.planKey === matchedKey
     );
     const radiusPolicy = latestRadiusPolicy(matchingRadiusPolicies);
-    const latestRadius = latestRadiusPolicy(client.radiusPolicyStatuses || []);
 
     candidates.push({
       clientId: client.id,
@@ -257,7 +270,7 @@ async function main() {
         currentCarrier || radiusPolicy?.carrier || latestRadius?.carrier || null,
       currentPlanId: planId || matchedKey,
       currentPlanName: planName || radiusPolicy?.product || latestRadius?.product,
-      radiusStatus: radiusPolicy?.status || null,
+      radiusStatus: latestRadius?.status || radiusPolicy?.status || null,
     });
   }
 

@@ -15,7 +15,10 @@ function buildWhere({
   userId,
   searchTerm,
 }) {
-  const conditions = [Prisma.sql`a.campaign = ${campaign}`];
+  const conditions = [
+    Prisma.sql`a.campaign = ${campaign}`,
+    Prisma.sql`a."crosswalkExcluded" = false`,
+  ];
 
   if (stage) {
     conditions.push(Prisma.sql`a.stage = ${stage}`);
@@ -105,6 +108,7 @@ export async function getDashboardData({
         )::int AS "closed"
       FROM "AepCase"
       WHERE campaign = ${campaign}
+        AND "crosswalkExcluded" = false
     `,
     prisma.$queryRaw(Prisma.sql`
       SELECT
