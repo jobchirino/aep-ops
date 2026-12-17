@@ -71,7 +71,9 @@ export default async function SepDashboardPage({ searchParams }) {
   const subcategoryParam = firstValue(params.subcategory);
   const queryParam = firstValue(params.q);
   const pageParam = firstValue(params.page);
+  const activeParam = firstValue(params.active);
 
+  const activeOnly = activeParam === '1';
   const stage = CASE_STAGE_BY_VALUE[stageParam] ? stageParam : '';
   const agent = ['all', 'mine', 'unassigned'].includes(agentParam)
     ? agentParam
@@ -90,6 +92,7 @@ export default async function SepDashboardPage({ searchParams }) {
       agent,
       category,
       subcategory,
+      activeOnly,
       userId: user.id,
       searchTerm,
     }),
@@ -108,6 +111,22 @@ export default async function SepDashboardPage({ searchParams }) {
     const targetCategory = nextCategory === category ? '' : nextCategory;
 
     if (targetCategory) nextParams.set('category', targetCategory);
+    if (subcategory) nextParams.set('subcategory', subcategory);
+    if (activeOnly) nextParams.set('active', '1');
+    if (stage) nextParams.set('stage', stage);
+    if (agent !== 'all') nextParams.set('agent', agent);
+    if (searchTerm) nextParams.set('q', searchTerm);
+
+    const query = nextParams.toString();
+    return query ? `/sep-2027?${query}` : '/sep-2027';
+  };
+
+  const activeHref = (nextActive) => {
+    const nextParams = new URLSearchParams();
+
+    if (nextActive) nextParams.set('active', '1');
+    if (category) nextParams.set('category', category);
+    if (subcategory) nextParams.set('subcategory', subcategory);
     if (stage) nextParams.set('stage', stage);
     if (agent !== 'all') nextParams.set('agent', agent);
     if (searchTerm) nextParams.set('q', searchTerm);
@@ -132,6 +151,7 @@ export default async function SepDashboardPage({ searchParams }) {
 
     if (category) nextParams.set('category', category);
     if (subcategory) nextParams.set('subcategory', subcategory);
+    if (activeOnly) nextParams.set('active', '1');
     if (stage) nextParams.set('stage', stage);
     if (agent !== 'all') nextParams.set('agent', agent);
     if (searchTerm) nextParams.set('q', searchTerm);
@@ -169,7 +189,11 @@ export default async function SepDashboardPage({ searchParams }) {
       </section>
 
       <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-        <SummaryCard label="Total SEP" value={totalCases} tone="text-zinc-950" />
+        <SummaryCard
+          label={activeOnly ? 'Total SEP · activos' : 'Total SEP'}
+          value={totalCases}
+          tone="text-zinc-950"
+        />
         {CATEGORY_CARDS.map((card) => (
           <StatCard
             key={card.category}
@@ -181,11 +205,18 @@ export default async function SepDashboardPage({ searchParams }) {
             active={category === card.category}
           />
         ))}
-        <SummaryCard
+        <StatCard
           label="Activos Radius"
           value={stats.active}
-          tone="text-emerald-700"
           Icon={Users}
+          iconClassName="bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-300"
+          href={activeHref(!activeOnly)}
+          active={activeOnly}
+          title={
+            activeOnly
+              ? 'Quitar filtro de activos'
+              : 'Ver solo clientes activos en Radius'
+          }
         />
       </section>
 
@@ -197,9 +228,14 @@ export default async function SepDashboardPage({ searchParams }) {
           <span className="rounded-full bg-zinc-100 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">
             {cases.length}
           </span>
-          {stage || agent !== 'all' || category || subcategory || searchTerm ? (
+          {stage || agent !== 'all' || category || subcategory || activeOnly || searchTerm ? (
             <span className="text-[11px] text-zinc-400 dark:text-zinc-500">
               filtrados
+            </span>
+          ) : null}
+          {activeOnly ? (
+            <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-emerald-700 ring-1 ring-inset ring-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-500/30">
+              Solo activos
             </span>
           ) : null}
         </div>
@@ -211,6 +247,7 @@ export default async function SepDashboardPage({ searchParams }) {
             currentAgent={agent}
             currentCategory={category}
             currentSubcategory={subcategory}
+            currentActive={activeOnly}
             basePath="/sep-2027"
           />
           <CaseFilters
@@ -222,6 +259,7 @@ export default async function SepDashboardPage({ searchParams }) {
             currentCategory={category}
             currentSubcategory={subcategory}
             currentSearch={searchTerm}
+            currentActive={activeOnly}
             basePath="/sep-2027"
           />
         </div>
@@ -331,12 +369,12 @@ function SummaryCard({ label, value, tone, Icon }) {
   );
 }
 
-function StatCard({ label, value, Icon, iconClassName, href, active }) {
+function StatCard({ label, value, Icon, iconClassName, href, active, title }) {
   return (
     <Link
       href={href}
       aria-current={active ? 'true' : undefined}
-      title={active ? `Quitar filtro de ${label}` : `Filtrar por ${label}`}
+      title={title || (active ? `Quitar filtro de ${label}` : `Filtrar por ${label}`)}
       className={`group flex items-center gap-3 rounded-2xl border p-4 shadow-sm transition ${
         active
           ? 'border-sky-300 bg-sky-50/60 ring-2 ring-sky-500/10 dark:border-sky-500/40 dark:bg-sky-500/5'

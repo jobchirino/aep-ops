@@ -93,6 +93,7 @@ Cada cliente de AEP proviene de una de 5 categorías: `NO_RENOVABLE`, `NO_COMISI
 - `AepCase` ahora tiene `campaign` (`AEP_2027` o `SEP_2027`), `subcategory` y `crosswalkStatuses`.
 - Los status Terminated/Consolidated se guardan como `NO_RENOVABLE` con subcategoría `TERMINATED`, `CONSOLIDATED` o `MIXED`. SAR y SAE tienen categorías propias.
 - Los casos SEP se generan con `prisma/seed-sep-2027-cases.mjs`; el script es idempotente y no resetea etapa, agente ni notas de casos existentes.
+- El dashboard SEP tiene filtro `active=1` (`Solo activos`) que muestra únicamente casos con `radiusStatus = Active`; se combina con categoría, subcategoría, etapa, agente y búsqueda, y las cards/contadores reflejan el filtro. La card **Activos Radius** funciona como toggle.
 - La póliza actual para SEP se toma de `RadiusPolicyStatus` (última póliza por `effectiveDate`, desempate por `policyIndex`), no de `rawPoliciesJson`. El snapshot activo es `report_26_12_11.csv`.
 - `prisma/reconcile-sep-2027-cases.mjs` reconcilia los casos SEP: crea nuevos afectados, actualiza plan/categoría conservando etapa/agente/notas y elimina los que no tienen progreso. Los casos que salen con progreso se archivan como `DESCARTADO` y se marcan `crosswalkExcluded = true` para que no cuenten en el pipeline.
 - AEP y SEP usan las mismas etapas, búsqueda, asignación, seguimiento y cierre.

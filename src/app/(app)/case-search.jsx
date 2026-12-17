@@ -11,6 +11,7 @@ export default function CaseSearch({
   currentAgent,
   currentCategory,
   currentSubcategory = '',
+  currentActive = false,
   basePath = '/',
 }) {
   const router = useRouter();
@@ -21,6 +22,7 @@ export default function CaseSearch({
     agent: currentAgent,
     category: currentCategory,
     subcategory: currentSubcategory,
+    active: currentActive,
   });
   const initializedRef = useRef(false);
 
@@ -30,8 +32,9 @@ export default function CaseSearch({
       agent: currentAgent,
       category: currentCategory,
       subcategory: currentSubcategory,
+      active: currentActive,
     };
-  }, [currentStage, currentAgent, currentCategory, currentSubcategory]);
+  }, [currentStage, currentAgent, currentCategory, currentSubcategory, currentActive]);
 
   useEffect(() => {
     if (!initializedRef.current) {
@@ -41,11 +44,12 @@ export default function CaseSearch({
 
     const timer = window.setTimeout(() => {
       const term = value.trim();
-      const { stage, agent, category, subcategory } = filtersRef.current;
+      const { stage, agent, category, subcategory, active } = filtersRef.current;
       const params = new URLSearchParams();
 
       if (category) params.set('category', category);
       if (subcategory) params.set('subcategory', subcategory);
+      if (active) params.set('active', '1');
       if (stage) params.set('stage', stage);
       if (agent && agent !== 'all') params.set('agent', agent);
       if (term.length >= 2) params.set('q', term);
@@ -63,11 +67,12 @@ export default function CaseSearch({
     event.preventDefault();
 
     const term = value.trim();
-    const { stage, agent, category, subcategory } = filtersRef.current;
+    const { stage, agent, category, subcategory, active } = filtersRef.current;
     const params = new URLSearchParams();
 
     if (category) params.set('category', category);
     if (subcategory) params.set('subcategory', subcategory);
+    if (active) params.set('active', '1');
     if (stage) params.set('stage', stage);
     if (agent && agent !== 'all') params.set('agent', agent);
     if (term.length >= 2) params.set('q', term);

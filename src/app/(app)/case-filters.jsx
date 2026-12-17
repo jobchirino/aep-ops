@@ -17,6 +17,7 @@ export default function CaseFilters({
   currentAgent,
   currentCategory,
   currentSubcategory = '',
+  currentActive = false,
   currentSearch,
   basePath = '/',
 }) {
@@ -25,14 +26,22 @@ export default function CaseFilters({
   const hasFilters =
     Boolean(currentCategory) ||
     Boolean(currentSubcategory) ||
+    Boolean(currentActive) ||
     Boolean(currentStage) ||
     currentAgent !== 'all';
 
-  function applyFilters(nextStage, nextAgent, nextCategory, nextSubcategory) {
+  function applyFilters(
+    nextStage,
+    nextAgent,
+    nextCategory,
+    nextSubcategory,
+    nextActive = currentActive
+  ) {
     const params = new URLSearchParams();
 
     if (nextCategory) params.set('category', nextCategory);
     if (nextSubcategory) params.set('subcategory', nextSubcategory);
+    if (nextActive) params.set('active', '1');
     if (nextStage) params.set('stage', nextStage);
     if (nextAgent && nextAgent !== 'all') params.set('agent', nextAgent);
     if (String(currentSearch || '').trim()) params.set('q', String(currentSearch).trim());
@@ -131,7 +140,7 @@ export default function CaseFilters({
       {hasFilters ? (
         <button
           type="button"
-          onClick={() => applyFilters('', 'all', '', '')}
+          onClick={() => applyFilters('', 'all', '', '', false)}
           className="inline-flex items-center gap-1 rounded-xl border border-zinc-200 bg-white px-2.5 py-2 text-xs font-medium text-zinc-500 transition hover:border-zinc-300 hover:text-zinc-700 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-200"
         >
           <X className="h-3.5 w-3.5" />

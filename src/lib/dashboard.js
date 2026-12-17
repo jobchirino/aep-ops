@@ -12,6 +12,7 @@ function buildWhere({
   agent,
   category,
   subcategory,
+  activeOnly = false,
   userId,
   searchTerm,
 }) {
@@ -19,6 +20,10 @@ function buildWhere({
     Prisma.sql`a.campaign = ${campaign}`,
     Prisma.sql`a."crosswalkExcluded" = false`,
   ];
+
+  if (activeOnly) {
+    conditions.push(Prisma.sql`a."radiusStatus" = 'Active'`);
+  }
 
   if (stage) {
     conditions.push(Prisma.sql`a.stage = ${stage}`);
@@ -77,6 +82,7 @@ export async function getDashboardData({
   agent,
   category,
   subcategory,
+  activeOnly = false,
   userId,
   searchTerm,
 }) {
@@ -86,9 +92,13 @@ export async function getDashboardData({
     agent,
     category,
     subcategory,
+    activeOnly,
     userId,
     searchTerm,
   });
+  const activeStatsCondition = activeOnly
+    ? Prisma.sql`AND "radiusStatus" = 'Active'`
+    : Prisma.empty;
 
   const [statsRows, rows] = await Promise.all([
     prisma.$queryRaw`
@@ -109,6 +119,7 @@ export async function getDashboardData({
       FROM "AepCase"
       WHERE campaign = ${campaign}
         AND "crosswalkExcluded" = false
+        ${activeStatsCondition}
     `,
     prisma.$queryRaw(Prisma.sql`
       SELECT
