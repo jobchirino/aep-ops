@@ -93,6 +93,7 @@ export default async function SepDashboardPage({ searchParams }) {
       category,
       subcategory,
       activeOnly,
+      excludeAepConclusive: true,
       userId: user.id,
       searchTerm,
     }),
@@ -175,8 +176,9 @@ export default async function SepDashboardPage({ searchParams }) {
             Dashboard de casos SEP
           </h1>
           <p className="text-sm text-zinc-500 dark:text-zinc-400">
-            {totalCases} casos cargados. Mismas etapas, asignación y seguimiento
-            que AEP.
+            {totalCases} casos cargados. No se incluyen clientes con caso AEP
+            cerrado o descartado. Mismas etapas, asignación y seguimiento que
+            AEP.
           </p>
         </div>
 
@@ -301,6 +303,7 @@ export default async function SepDashboardPage({ searchParams }) {
                     now={followUpNow}
                     endOfToday={followUpEndOfToday}
                     showCategory
+                    showAepAttempt
                   />
                 ))
               )}

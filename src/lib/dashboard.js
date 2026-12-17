@@ -13,6 +13,7 @@ function buildWhere({
   category,
   subcategory,
   activeOnly = false,
+  excludeAepConclusive = false,
   userId,
   searchTerm,
 }) {
@@ -23,6 +24,18 @@ function buildWhere({
 
   if (activeOnly) {
     conditions.push(Prisma.sql`a."radiusStatus" = 'Active'`);
+  }
+
+  if (excludeAepConclusive) {
+    conditions.push(Prisma.sql`
+      NOT EXISTS (
+        SELECT 1
+        FROM "AepCase" aep
+        WHERE aep."clientId" = a."clientId"
+          AND aep.campaign = 'AEP_2027'
+          AND aep.stage IN ('DESCARTADO', 'CERRADO_DOCS_ENVIADOS')
+      )
+    `);
   }
 
   if (stage) {
@@ -83,6 +96,7 @@ export async function getDashboardData({
   category,
   subcategory,
   activeOnly = false,
+  excludeAepConclusive = false,
   userId,
   searchTerm,
 }) {
@@ -93,11 +107,23 @@ export async function getDashboardData({
     category,
     subcategory,
     activeOnly,
+    excludeAepConclusive,
     userId,
     searchTerm,
   });
   const activeStatsCondition = activeOnly
     ? Prisma.sql`AND "radiusStatus" = 'Active'`
+    : Prisma.empty;
+  const conclusiveAepStatsCondition = excludeAepConclusive
+    ? Prisma.sql`
+        AND NOT EXISTS (
+          SELECT 1
+          FROM "AepCase" aep
+          WHERE aep."clientId" = "AepCase"."clientId"
+            AND aep.campaign = 'AEP_2027'
+            AND aep.stage IN ('DESCARTADO', 'CERRADO_DOCS_ENVIADOS')
+        )
+      `
     : Prisma.empty;
 
   const [statsRows, rows] = await Promise.all([
@@ -120,11 +146,14 @@ export async function getDashboardData({
       WHERE campaign = ${campaign}
         AND "crosswalkExcluded" = false
         ${activeStatsCondition}
+        ${conclusiveAepStatsCondition}
     `,
     prisma.$queryRaw(Prisma.sql`
       SELECT
         a.id AS "id",
         a.campaign AS "campaign",
+        aep.id AS "aepCaseId",
+        aep.stage AS "aepStage",
         a.subcategory AS "subcategory",
         a."crosswalkStatuses" AS "crosswalkStatuses",
         a."radiusStatus" AS "radiusStatus",
@@ -149,6 +178,9 @@ export async function getDashboardData({
         ut."shortCode" AS "lastNoteUserShortCode"
       FROM "AepCase" a
       JOIN "Client" c ON c.id = a."clientId"
+      LEFT JOIN "AepCase" aep
+        ON aep."clientId" = a."clientId"
+        AND aep.campaign = 'AEP_2027'
       LEFT JOIN "User" ua ON ua.id = a."assignedToId"
       LEFT JOIN "User" ul ON ul.id = a."lockedByUserId"
       LEFT JOIN LATERAL (
@@ -181,6 +213,8 @@ export async function getDashboardData({
   const cases = rows.map((row) => ({
     id: row.id,
     campaign: row.campaign,
+    aepCaseId: row.aepCaseId,
+    aepStage: row.aepStage,
     subcategory: row.subcategory,
     crosswalkStatuses: row.crosswalkStatuses,
     radiusStatus: row.radiusStatus,

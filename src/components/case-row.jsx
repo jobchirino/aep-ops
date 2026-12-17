@@ -89,9 +89,13 @@ export default function CaseRow({
   now,
   endOfToday,
   showCategory = false,
+  showAepAttempt = false,
 }) {
   const client = aepCase.client;
   const lastEvent = aepCase.timeline?.[0];
+  const aepAttemptStage = aepCase.aepStage
+    ? CASE_STAGE_BY_VALUE[aepCase.aepStage]
+    : null;
   const phone = client?.phone || client?.cell || null;
   const isClosed = CLOSED_STAGES.includes(aepCase.stage);
   const followUp =
@@ -123,6 +127,23 @@ export default function CaseRow({
           <StageBadge stage={aepCase.stage} />
         </div>
         {showCategory ? <CategoryBadge aepCase={aepCase} /> : null}
+        {showAepAttempt && aepAttemptStage ? (
+          <div className="mt-1">
+            {aepCase.aepCaseId ? (
+              <Link
+                href={`/cases/${aepCase.aepCaseId}`}
+                title="Ver caso AEP"
+                className="inline-flex items-center rounded-full bg-indigo-50 px-1.5 py-0.5 text-[9px] font-semibold text-indigo-700 ring-1 ring-inset ring-indigo-200 transition hover:bg-indigo-100 dark:bg-indigo-500/10 dark:text-indigo-300 dark:ring-indigo-500/30"
+              >
+                Intentado en AEP · {aepAttemptStage.label}
+              </Link>
+            ) : (
+              <span className="inline-flex items-center rounded-full bg-indigo-50 px-1.5 py-0.5 text-[9px] font-semibold text-indigo-700 ring-1 ring-inset ring-indigo-200 dark:bg-indigo-500/10 dark:text-indigo-300 dark:ring-indigo-500/30">
+                Intentado en AEP · {aepAttemptStage.label}
+              </span>
+            )}
+          </div>
+        ) : null}
         <p className="mt-0.5 text-[11px] text-zinc-500 dark:text-zinc-400">
           {client?.state || 'Sin estado'} · {phone || 'Sin teléfono'}
         </p>
