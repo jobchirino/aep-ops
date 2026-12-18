@@ -86,6 +86,7 @@ export default async function CaseDetailPage({ params }) {
     category: aepCase.category,
     campaign: aepCase.campaign,
     subcategory: aepCase.subcategory,
+    sarStatus: aepCase.sarStatus || '',
     crosswalkStatuses: aepCase.crosswalkStatuses,
     stage: aepCase.stage,
     currentCarrier: aepCase.currentCarrier || '',

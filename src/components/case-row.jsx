@@ -9,6 +9,10 @@ import {
   CASE_CATEGORY_BY_VALUE,
   CASE_SUBCATEGORY_BY_VALUE,
 } from '@/lib/case-categories';
+import {
+  SAR_STATUS_BY_VALUE,
+  SAR_STATUS_FALLBACK,
+} from '@/lib/sar-statuses';
 import { formatFollowUpDateTime, formatShortDateTime } from '@/lib/datetime';
 import AgentSelect from '@/components/agent-select';
 import NcSmsButton from '@/components/nc-sms-button';
@@ -66,6 +70,9 @@ function CategoryBadge({ aepCase }) {
     ? CASE_SUBCATEGORY_BY_VALUE[aepCase.subcategory]
     : null;
   const style = CATEGORY_STYLES[aepCase.category] || CATEGORY_STYLES.CANCELADO;
+  const sarStatusInfo = aepCase.sarStatus
+    ? SAR_STATUS_BY_VALUE[aepCase.sarStatus] || SAR_STATUS_FALLBACK
+    : SAR_STATUS_FALLBACK;
 
   return (
     <div className="mt-1 flex flex-wrap items-center gap-1">
@@ -77,6 +84,13 @@ function CategoryBadge({ aepCase }) {
       {subcategory ? (
         <span className="inline-flex items-center rounded-full bg-zinc-100 px-1.5 py-0.5 text-[9px] font-medium text-zinc-500 ring-1 ring-inset ring-zinc-200 dark:bg-zinc-800 dark:text-zinc-400 dark:ring-zinc-700">
           {subcategory.label}
+        </span>
+      ) : null}
+      {aepCase.category === 'SAR' ? (
+        <span
+          className={`inline-flex items-center rounded-full px-1.5 py-0.5 text-[9px] font-semibold ring-1 ring-inset ${sarStatusInfo.className}`}
+        >
+          SAR · {sarStatusInfo.label}
         </span>
       ) : null}
     </div>

@@ -16,6 +16,7 @@ import { fromZonedInputs, toZonedDateInputs } from '@/lib/datetime';
 import { CASE_STAGE_BY_VALUE, CLOSED_STAGES } from '@/lib/case-stages';
 import { matchesState, normalizeStateCode, stateTokens } from '@/lib/states';
 import { CASE_CATEGORY_BY_VALUE } from '@/lib/case-categories';
+import { SAR_STATUS_BY_VALUE } from '@/lib/sar-statuses';
 
 const DOC_KEYS = ['soa', 'enrollment', 'attestation', 'sou'];
 
@@ -129,6 +130,7 @@ async function findCase(caseId) {
       client: { select: { mbi: true } },
       category: true,
       subcategory: true,
+      sarStatus: true,
       stage: true,
       assignedToId: true,
       assignedTo: { select: { id: true, name: true, shortCode: true } },
@@ -240,7 +242,11 @@ export async function updateCategoryAction(caseId, nextCategory) {
     await prisma.$transaction([
       prisma.aepCase.update({
         where: { id: aepCase.id },
-        data: { category: nextCategory, subcategory: nextSubcategory },
+        data: {
+          category: nextCategory,
+          subcategory: nextSubcategory,
+          sarStatus: null,
+        },
       }),
       prisma.timelineEvent.create({
         data: {
@@ -259,6 +265,75 @@ export async function updateCategoryAction(caseId, nextCategory) {
   } catch (error) {
     console.error('[caseDetailActions] Error al cambiar la categoría:', error);
     return { ok: false, error: 'No se pudo cambiar la categoría del caso.' };
+  }
+}
+
+/**
+ * Clasifica el impacto de una reducción de área en un caso SAR.
+ */
+export async function updateSarStatusAction(caseId, nextStatus) {
+  const user = await requireUser();
+  const normalizedStatus = String(nextStatus || '').trim();
+  const statusInfo = normalizedStatus
+    ? SAR_STATUS_BY_VALUE[normalizedStatus]
+    : null;
+
+  if (normalizedStatus && !statusInfo) {
+    return { ok: false, error: 'El estado SAR seleccionado no es válido.' };
+  }
+
+  const aepCase = await findCase(caseId);
+
+  if (!aepCase) {
+    return { ok: false, error: 'El caso no existe.' };
+  }
+
+  if (aepCase.category !== 'SAR') {
+    return {
+      ok: false,
+      error: 'Solo los casos de categoría SAR pueden clasificarse como afectados o no afectados.',
+    };
+  }
+
+  if ((aepCase.sarStatus || '') === normalizedStatus) {
+    return { ok: true, sarStatus: normalizedStatus };
+  }
+
+  const content = statusInfo
+    ? `Clasificó el impacto SAR como ${statusInfo.label}`
+    : 'Limpió la clasificación de impacto SAR';
+  const radiusFormattedNote = formatRadiusNote(user.shortCode, content);
+
+  try {
+    await prisma.$transaction([
+      prisma.aepCase.update({
+        where: { id: aepCase.id },
+        data: { sarStatus: statusInfo ? normalizedStatus : null },
+      }),
+      prisma.timelineEvent.create({
+        data: {
+          caseId: aepCase.id,
+          userId: user.id,
+          eventType: 'SAR_STATUS_CHANGE',
+          content,
+          radiusFormattedNote,
+        },
+      }),
+    ]);
+
+    revalidateCase(aepCase.id);
+
+    return {
+      ok: true,
+      sarStatus: statusInfo ? normalizedStatus : '',
+      label: statusInfo?.label || 'Sin clasificar',
+    };
+  } catch (error) {
+    console.error('[caseDetailActions] Error al clasificar impacto SAR:', error);
+    return {
+      ok: false,
+      error: 'No se pudo guardar la clasificación SAR. Intenta de nuevo.',
+    };
   }
 }
 

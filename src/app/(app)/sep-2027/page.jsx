@@ -23,6 +23,7 @@ import {
   SEP_CATEGORIES,
   SEP_CATEGORY_BY_VALUE,
 } from '@/lib/case-categories';
+import { SAR_FILTER_VALUES } from '@/lib/sar-statuses';
 import { getTodayRangeUtc } from '@/lib/datetime';
 import CaseRow from '@/components/case-row';
 import CaseFilters from '../case-filters';
@@ -72,6 +73,7 @@ export default async function SepDashboardPage({ searchParams }) {
   const queryParam = firstValue(params.q);
   const pageParam = firstValue(params.page);
   const activeParam = firstValue(params.active);
+  const sarParam = firstValue(params.sar);
 
   const activeOnly = activeParam === '1';
   const stage = CASE_STAGE_BY_VALUE[stageParam] ? stageParam : '';
@@ -79,6 +81,8 @@ export default async function SepDashboardPage({ searchParams }) {
     ? agentParam
     : 'all';
   const category = SEP_CATEGORY_BY_VALUE[categoryParam] ? categoryParam : '';
+  const sarStatus =
+    category === 'SAR' && SAR_FILTER_VALUES.has(sarParam) ? sarParam : '';
   const subcategory = CASE_SUBCATEGORY_BY_VALUE[subcategoryParam]
     ? subcategoryParam
     : '';
@@ -93,6 +97,7 @@ export default async function SepDashboardPage({ searchParams }) {
       category,
       subcategory,
       activeOnly,
+      sarStatus,
       excludeAepConclusive: true,
       userId: user.id,
       searchTerm,
@@ -112,6 +117,7 @@ export default async function SepDashboardPage({ searchParams }) {
     const targetCategory = nextCategory === category ? '' : nextCategory;
 
     if (targetCategory) nextParams.set('category', targetCategory);
+    if (targetCategory === 'SAR' && sarStatus) nextParams.set('sar', sarStatus);
     if (subcategory) nextParams.set('subcategory', subcategory);
     if (activeOnly) nextParams.set('active', '1');
     if (stage) nextParams.set('stage', stage);
@@ -127,6 +133,7 @@ export default async function SepDashboardPage({ searchParams }) {
 
     if (nextActive) nextParams.set('active', '1');
     if (category) nextParams.set('category', category);
+    if (category === 'SAR' && sarStatus) nextParams.set('sar', sarStatus);
     if (subcategory) nextParams.set('subcategory', subcategory);
     if (stage) nextParams.set('stage', stage);
     if (agent !== 'all') nextParams.set('agent', agent);
@@ -151,6 +158,7 @@ export default async function SepDashboardPage({ searchParams }) {
     const nextParams = new URLSearchParams();
 
     if (category) nextParams.set('category', category);
+    if (category === 'SAR' && sarStatus) nextParams.set('sar', sarStatus);
     if (subcategory) nextParams.set('subcategory', subcategory);
     if (activeOnly) nextParams.set('active', '1');
     if (stage) nextParams.set('stage', stage);
@@ -230,7 +238,7 @@ export default async function SepDashboardPage({ searchParams }) {
           <span className="rounded-full bg-zinc-100 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">
             {cases.length}
           </span>
-          {stage || agent !== 'all' || category || subcategory || activeOnly || searchTerm ? (
+          {stage || agent !== 'all' || category || subcategory || sarStatus || activeOnly || searchTerm ? (
             <span className="text-[11px] text-zinc-400 dark:text-zinc-500">
               filtrados
             </span>
@@ -250,6 +258,7 @@ export default async function SepDashboardPage({ searchParams }) {
             currentCategory={category}
             currentSubcategory={subcategory}
             currentActive={activeOnly}
+            currentSar={sarStatus}
             basePath="/sep-2027"
           />
           <CaseFilters
@@ -262,6 +271,7 @@ export default async function SepDashboardPage({ searchParams }) {
             currentSubcategory={subcategory}
             currentSearch={searchTerm}
             currentActive={activeOnly}
+            currentSar={sarStatus}
             basePath="/sep-2027"
           />
         </div>

@@ -5,6 +5,7 @@ import { useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { LoaderCircle, SlidersHorizontal, X } from 'lucide-react';
 import { CASE_CATEGORIES } from '@/lib/case-categories';
+import { SAR_FILTER_OPTIONS } from '@/lib/sar-statuses';
 
 const selectClasses =
   'rounded-xl border border-zinc-300 bg-white px-3 py-2 text-xs font-medium text-zinc-700 shadow-sm outline-none transition focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200';
@@ -18,6 +19,7 @@ export default function CaseFilters({
   currentCategory,
   currentSubcategory = '',
   currentActive = false,
+  currentSar = '',
   currentSearch,
   basePath = '/',
 }) {
@@ -27,19 +29,23 @@ export default function CaseFilters({
     Boolean(currentCategory) ||
     Boolean(currentSubcategory) ||
     Boolean(currentActive) ||
+    Boolean(currentSar) ||
     Boolean(currentStage) ||
     currentAgent !== 'all';
+  const supportsSar = categories.some((category) => category.value === 'SAR');
 
   function applyFilters(
     nextStage,
     nextAgent,
     nextCategory,
     nextSubcategory,
-    nextActive = currentActive
+    nextActive = currentActive,
+    nextSar = currentSar
   ) {
     const params = new URLSearchParams();
 
     if (nextCategory) params.set('category', nextCategory);
+    if (nextCategory === 'SAR' && nextSar) params.set('sar', nextSar);
     if (nextSubcategory) params.set('subcategory', nextSubcategory);
     if (nextActive) params.set('active', '1');
     if (nextStage) params.set('stage', nextStage);
@@ -62,14 +68,18 @@ export default function CaseFilters({
       <select
         aria-label="Filtrar por categoría"
         value={currentCategory}
-        onChange={(event) =>
+        onChange={(event) => {
+          const nextCategory = event.target.value;
+
           applyFilters(
             currentStage,
             currentAgent,
-            event.target.value,
-            ''
-          )
-        }
+            nextCategory,
+            '',
+            currentActive,
+            nextCategory === 'SAR' ? currentSar : ''
+          );
+        }}
         className={selectClasses}
       >
         <option value="">Todas las categorías</option>
@@ -79,6 +89,30 @@ export default function CaseFilters({
           </option>
         ))}
       </select>
+
+      {supportsSar && currentCategory === 'SAR' ? (
+        <select
+          aria-label="Filtrar por impacto SAR"
+          value={currentSar}
+          onChange={(event) =>
+            applyFilters(
+              currentStage,
+              currentAgent,
+              currentCategory,
+              currentSubcategory,
+              currentActive,
+              event.target.value
+            )
+          }
+          className={selectClasses}
+        >
+          {SAR_FILTER_OPTIONS.map((option) => (
+            <option key={option.value || 'all'} value={option.value}>
+              {option.value ? option.label : 'SAR · Todos'}
+            </option>
+          ))}
+        </select>
+      ) : null}
 
       {subcategories.length > 0 ? (
         <select
@@ -140,7 +174,7 @@ export default function CaseFilters({
       {hasFilters ? (
         <button
           type="button"
-          onClick={() => applyFilters('', 'all', '', '', false)}
+          onClick={() => applyFilters('', 'all', '', '', false, '')}
           className="inline-flex items-center gap-1 rounded-xl border border-zinc-200 bg-white px-2.5 py-2 text-xs font-medium text-zinc-500 transition hover:border-zinc-300 hover:text-zinc-700 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-200"
         >
           <X className="h-3.5 w-3.5" />

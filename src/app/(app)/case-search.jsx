@@ -12,6 +12,7 @@ export default function CaseSearch({
   currentCategory,
   currentSubcategory = '',
   currentActive = false,
+  currentSar = '',
   basePath = '/',
 }) {
   const router = useRouter();
@@ -23,6 +24,7 @@ export default function CaseSearch({
     category: currentCategory,
     subcategory: currentSubcategory,
     active: currentActive,
+    sar: currentSar,
   });
   const initializedRef = useRef(false);
 
@@ -33,8 +35,16 @@ export default function CaseSearch({
       category: currentCategory,
       subcategory: currentSubcategory,
       active: currentActive,
+      sar: currentSar,
     };
-  }, [currentStage, currentAgent, currentCategory, currentSubcategory, currentActive]);
+  }, [
+    currentStage,
+    currentAgent,
+    currentCategory,
+    currentSubcategory,
+    currentActive,
+    currentSar,
+  ]);
 
   useEffect(() => {
     if (!initializedRef.current) {
@@ -44,10 +54,12 @@ export default function CaseSearch({
 
     const timer = window.setTimeout(() => {
       const term = value.trim();
-      const { stage, agent, category, subcategory, active } = filtersRef.current;
+      const { stage, agent, category, subcategory, active, sar } =
+        filtersRef.current;
       const params = new URLSearchParams();
 
       if (category) params.set('category', category);
+      if (category === 'SAR' && sar) params.set('sar', sar);
       if (subcategory) params.set('subcategory', subcategory);
       if (active) params.set('active', '1');
       if (stage) params.set('stage', stage);
@@ -67,10 +79,12 @@ export default function CaseSearch({
     event.preventDefault();
 
     const term = value.trim();
-    const { stage, agent, category, subcategory, active } = filtersRef.current;
+    const { stage, agent, category, subcategory, active, sar } =
+      filtersRef.current;
     const params = new URLSearchParams();
 
     if (category) params.set('category', category);
+    if (category === 'SAR' && sar) params.set('sar', sar);
     if (subcategory) params.set('subcategory', subcategory);
     if (active) params.set('active', '1');
     if (stage) params.set('stage', stage);

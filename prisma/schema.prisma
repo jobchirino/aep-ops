@@ -89,6 +89,7 @@ model AepCase {
   radiusStatus        String?   // Active | Termed
   eligibleHorizonCsnp Boolean   @default(false)
   actionRequired      String?   // Cambiar | Recuperar
+  sarStatus           String?   // AFECTADO | NO_AFECTADO (solo categoría SAR)
 
   // Estado del proceso y asignación
   stage               String    @default("SIN_CONTACTAR")
@@ -137,6 +138,7 @@ model AepCase {
   @@index([campaign, stage])
   @@index([campaign, category])
   @@index([campaign, assignedToId])
+  @@index([sarStatus])
 }
 
 // Snapshot de pólizas exportadas desde Radius. Se usa para conocer el status

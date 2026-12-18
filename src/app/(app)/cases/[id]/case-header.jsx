@@ -14,6 +14,7 @@ import {
 import {
   toggleInCallAction,
   updateCategoryAction,
+  updateSarStatusAction,
   updateStageAction,
 } from '@/app/actions/caseDetailActions';
 import { CASE_STAGES } from '@/lib/case-stages';
@@ -22,6 +23,11 @@ import {
   CASE_SUBCATEGORY_BY_VALUE,
   SEP_CATEGORIES,
 } from '@/lib/case-categories';
+import {
+  SAR_STATUSES,
+  SAR_STATUS_BY_VALUE,
+  SAR_STATUS_FALLBACK,
+} from '@/lib/sar-statuses';
 import AgentSelect from '@/components/agent-select';
 import FollowUpEditor from '@/components/follow-up-editor';
 
@@ -78,6 +84,7 @@ export default function CaseHeader({ aepCase, client, currentUser, agents }) {
 
   const [stage, setOptimisticStage] = useOptimistic(aepCase.stage);
   const [categoryValue, setOptimisticCategory] = useOptimistic(aepCase.category);
+  const [sarStatus, setOptimisticSarStatus] = useOptimistic(aepCase.sarStatus || '');
   const [lock, setOptimisticLock] = useOptimistic(serverLock);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
@@ -129,6 +136,25 @@ export default function CaseHeader({ aepCase, client, currentUser, agents }) {
     });
   }
 
+  function handleSarStatusChange(event) {
+    const nextStatus = event.target.value;
+
+    setError('');
+
+    startTransition(async () => {
+      setOptimisticSarStatus(nextStatus);
+
+      const result = await updateSarStatusAction(aepCase.id, nextStatus);
+
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
+
+      flashSuccess('Impacto SAR actualizado');
+    });
+  }
+
   function handleLockToggle() {
     if (lockedByName && !lockedByMe) {
       setError(`${lockedByName} está trabajando este caso ahora.`);
@@ -161,6 +187,10 @@ export default function CaseHeader({ aepCase, client, currentUser, agents }) {
   const subcategory = aepCase.subcategory
     ? CASE_SUBCATEGORY_BY_VALUE[aepCase.subcategory]
     : null;
+  const isSar = categoryValue === 'SAR';
+  const sarStatusInfo = sarStatus
+    ? SAR_STATUS_BY_VALUE[sarStatus] || SAR_STATUS_FALLBACK
+    : SAR_STATUS_FALLBACK;
   const address = fullAddress(client);
   const phone = client.phone || client.cell;
   const isLead = client.source === 'LEAD';
@@ -202,6 +232,13 @@ export default function CaseHeader({ aepCase, client, currentUser, agents }) {
               {subcategory ? (
                 <span className="inline-flex items-center rounded-full bg-zinc-100 px-2 py-0.5 text-[10px] font-medium text-zinc-600 ring-1 ring-inset ring-zinc-200 dark:bg-zinc-800 dark:text-zinc-300 dark:ring-zinc-700">
                   {subcategory.label}
+                </span>
+              ) : null}
+              {isSar ? (
+                <span
+                  className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold ring-1 ring-inset ${sarStatusInfo.className}`}
+                >
+                  SAR · {sarStatusInfo.label}
                 </span>
               ) : null}
               {isLead ? (
@@ -262,6 +299,28 @@ export default function CaseHeader({ aepCase, client, currentUser, agents }) {
                 ))}
               </select>
             </label>
+
+            {isSar ? (
+              <label className="flex flex-col gap-1">
+                <span className="text-[10px] font-semibold uppercase tracking-wide text-zinc-400 dark:text-zinc-500">
+                  Impacto SAR
+                </span>
+                <select
+                  aria-label="Clasificar impacto SAR"
+                  value={sarStatus}
+                  onChange={handleSarStatusChange}
+                  disabled={pending}
+                  className={selectClasses}
+                >
+                  <option value="">Sin clasificar</option>
+                  {SAR_STATUSES.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : null}
 
             <label className="flex flex-col gap-1">
               <span className="text-[10px] font-semibold uppercase tracking-wide text-zinc-400 dark:text-zinc-500">

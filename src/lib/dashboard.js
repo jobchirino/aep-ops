@@ -13,6 +13,7 @@ function buildWhere({
   category,
   subcategory,
   activeOnly = false,
+  sarStatus = '',
   excludeAepConclusive = false,
   userId,
   searchTerm,
@@ -36,6 +37,12 @@ function buildWhere({
           AND aep.stage IN ('DESCARTADO', 'CERRADO_DOCS_ENVIADOS')
       )
     `);
+  }
+
+  if (sarStatus === 'SIN_CLASIFICAR') {
+    conditions.push(Prisma.sql`a."sarStatus" IS NULL`);
+  } else if (sarStatus) {
+    conditions.push(Prisma.sql`a."sarStatus" = ${sarStatus}`);
   }
 
   if (stage) {
@@ -96,6 +103,7 @@ export async function getDashboardData({
   category,
   subcategory,
   activeOnly = false,
+  sarStatus = '',
   excludeAepConclusive = false,
   userId,
   searchTerm,
@@ -107,6 +115,7 @@ export async function getDashboardData({
     category,
     subcategory,
     activeOnly,
+    sarStatus,
     excludeAepConclusive,
     userId,
     searchTerm,
@@ -155,6 +164,7 @@ export async function getDashboardData({
         aep.id AS "aepCaseId",
         aep.stage AS "aepStage",
         a.subcategory AS "subcategory",
+        a."sarStatus" AS "sarStatus",
         a."crosswalkStatuses" AS "crosswalkStatuses",
         a."radiusStatus" AS "radiusStatus",
         a.stage AS "stage",
@@ -216,6 +226,7 @@ export async function getDashboardData({
     aepCaseId: row.aepCaseId,
     aepStage: row.aepStage,
     subcategory: row.subcategory,
+    sarStatus: row.sarStatus,
     crosswalkStatuses: row.crosswalkStatuses,
     radiusStatus: row.radiusStatus,
     stage: row.stage,
