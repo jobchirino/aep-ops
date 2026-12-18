@@ -75,6 +75,8 @@ export async function getCrosswalkAudit() {
             stage: true,
             currentPlanId: true,
             currentPlanName: true,
+            radiusStatus: true,
+            radiusStatusManual: true,
             targetCarrier: true,
             targetPlanId: true,
             targetPlanName: true,
@@ -183,8 +185,15 @@ export async function getCrosswalkAudit() {
     );
     const radiusPolicy = latestRadiusPolicy(matchingRadiusPolicies);
     const latestRadius = latestRadiusPolicy(radiusPolicies);
+    const manualStatusCase = client.aepCases.find(
+      (candidateCase) => candidateCase.radiusStatusManual
+    );
+    const effectiveRadiusStatus =
+      manualStatusCase?.radiusStatus || radiusPolicy?.status || null;
     const radiusStatusMatched =
-      radiusPolicies.length === 0 || Boolean(radiusPolicy);
+      Boolean(manualStatusCase) ||
+      radiusPolicies.length === 0 ||
+      Boolean(radiusPolicy);
 
     rows.push({
       id: client.id,
@@ -211,11 +220,11 @@ export async function getCrosswalkAudit() {
       targetPlanId: aepCase?.targetPlanId || null,
       targetPlanName: aepCase?.targetPlanName || null,
       targetEffDate: aepCase?.targetEffDate || null,
-      radiusStatus: radiusPolicy?.status || null,
+      radiusStatus: effectiveRadiusStatus,
       radiusStatusEffective: radiusPolicy?.effectiveDate || null,
       radiusStatusMatched,
       radiusStatusGroup: radiusStatusGroup(
-        radiusPolicy?.status || null,
+        effectiveRadiusStatus,
         radiusStatusMatched
       ),
       radiusLatestPlanName: latestRadius?.product || null,

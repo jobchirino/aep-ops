@@ -96,6 +96,7 @@ export default async function CaseDetailPage({ params }) {
     effectiveDate: aepCase.effectiveDate || '',
     terminationDate: aepCase.terminationDate || '',
     radiusStatus: aepCase.radiusStatus || '',
+    radiusStatusManual: Boolean(aepCase.radiusStatusManual),
     eligibleHorizonCsnp: Boolean(aepCase.eligibleHorizonCsnp),
     actionRequired: aepCase.actionRequired || '',
     nextFollowUpDate: followUp.date,

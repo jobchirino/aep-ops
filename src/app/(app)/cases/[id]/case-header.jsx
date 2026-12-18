@@ -4,6 +4,7 @@
 import { useOptimistic, useState, useTransition } from 'react';
 import {
   AlertTriangle,
+  Ban,
   CalendarClock,
   ExternalLink,
   LoaderCircle,
@@ -12,6 +13,7 @@ import {
   UserRound,
 } from 'lucide-react';
 import {
+  markCaseCanceledAction,
   toggleInCallAction,
   updateCategoryAction,
   updateSarStatusAction,
@@ -69,6 +71,45 @@ const CATEGORY_STYLES = {
   },
 };
 
+const RADIUS_STATUS_STYLES = {
+  Active: {
+    label: 'Active',
+    className:
+      'bg-emerald-50 text-emerald-700 ring-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-500/30',
+  },
+  Canceled: {
+    label: 'Canceled',
+    className:
+      'bg-orange-50 text-orange-700 ring-orange-200 dark:bg-orange-500/10 dark:text-orange-300 dark:ring-orange-500/30',
+  },
+  Termed: {
+    label: 'Termed',
+    className:
+      'bg-rose-50 text-rose-700 ring-rose-200 dark:bg-rose-500/10 dark:text-rose-300 dark:ring-rose-500/30',
+  },
+  Lapsed: {
+    label: 'Lapsed',
+    className:
+      'bg-rose-50 text-rose-700 ring-rose-200 dark:bg-rose-500/10 dark:text-rose-300 dark:ring-rose-500/30',
+  },
+  Submitted: {
+    label: 'Submitted',
+    className:
+      'bg-sky-50 text-sky-700 ring-sky-200 dark:bg-sky-500/10 dark:text-sky-300 dark:ring-sky-500/30',
+  },
+  Pending: {
+    label: 'Pending',
+    className:
+      'bg-amber-50 text-amber-700 ring-amber-200 dark:bg-amber-500/10 dark:text-amber-300 dark:ring-amber-500/30',
+  },
+};
+
+const RADIUS_STATUS_FALLBACK = {
+  label: 'Sin status',
+  className:
+    'bg-zinc-100 text-zinc-600 ring-zinc-200 dark:bg-zinc-800 dark:text-zinc-300 dark:ring-zinc-700',
+};
+
 const selectClasses =
   'rounded-xl border border-zinc-300 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-700 shadow-sm outline-none transition focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 disabled:cursor-not-allowed disabled:opacity-60 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200';
 
@@ -85,6 +126,12 @@ export default function CaseHeader({ aepCase, client, currentUser, agents }) {
   const [stage, setOptimisticStage] = useOptimistic(aepCase.stage);
   const [categoryValue, setOptimisticCategory] = useOptimistic(aepCase.category);
   const [sarStatus, setOptimisticSarStatus] = useOptimistic(aepCase.sarStatus || '');
+  const [radiusStatus, setOptimisticRadiusStatus] = useOptimistic(
+    aepCase.radiusStatus || ''
+  );
+  const [radiusStatusManual, setOptimisticRadiusStatusManual] = useOptimistic(
+    Boolean(aepCase.radiusStatusManual)
+  );
   const [lock, setOptimisticLock] = useOptimistic(serverLock);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
@@ -155,6 +202,30 @@ export default function CaseHeader({ aepCase, client, currentUser, agents }) {
     });
   }
 
+  function handleMarkCanceled() {
+    const confirmed = window.confirm(
+      '¿Marcar este caso como Canceled? Dejará de contar como activo en Radius y en SEP.'
+    );
+
+    if (!confirmed) return;
+
+    setError('');
+
+    startTransition(async () => {
+      setOptimisticRadiusStatus('Canceled');
+      setOptimisticRadiusStatusManual(true);
+
+      const result = await markCaseCanceledAction(aepCase.id);
+
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
+
+      flashSuccess('Caso marcado como cancelado');
+    });
+  }
+
   function handleLockToggle() {
     if (lockedByName && !lockedByMe) {
       setError(`${lockedByName} está trabajando este caso ahora.`);
@@ -191,6 +262,12 @@ export default function CaseHeader({ aepCase, client, currentUser, agents }) {
   const sarStatusInfo = sarStatus
     ? SAR_STATUS_BY_VALUE[sarStatus] || SAR_STATUS_FALLBACK
     : SAR_STATUS_FALLBACK;
+  const radiusStatusInfo = radiusStatus
+    ? RADIUS_STATUS_STYLES[radiusStatus] || {
+        ...RADIUS_STATUS_FALLBACK,
+        label: radiusStatus,
+      }
+    : RADIUS_STATUS_FALLBACK;
   const address = fullAddress(client);
   const phone = client.phone || client.cell;
   const isLead = client.source === 'LEAD';
@@ -241,6 +318,17 @@ export default function CaseHeader({ aepCase, client, currentUser, agents }) {
                   SAR · {sarStatusInfo.label}
                 </span>
               ) : null}
+              <span
+                className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold ring-1 ring-inset ${radiusStatusInfo.className}`}
+                title={
+                  radiusStatusManual
+                    ? 'Status cambiado manualmente desde el caso; no se sobrescribe con la importación de Radius.'
+                    : undefined
+                }
+              >
+                Radius · {radiusStatusInfo.label}
+                {radiusStatusManual ? ' · manual' : ''}
+              </span>
               {isLead ? (
                 <span className="inline-flex items-center rounded-full bg-cyan-50 px-2 py-0.5 text-[10px] font-semibold text-cyan-700 ring-1 ring-inset ring-cyan-200 dark:bg-cyan-500/10 dark:text-cyan-300 dark:ring-cyan-500/30">
                   Lead
@@ -351,6 +439,23 @@ export default function CaseHeader({ aepCase, client, currentUser, agents }) {
                 ))}
               </select>
             </label>
+
+            {radiusStatus === 'Active' ? (
+              <button
+                type="button"
+                onClick={handleMarkCanceled}
+                disabled={pending}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-orange-200 bg-orange-50 px-3 py-2 text-xs font-semibold text-orange-700 transition hover:border-orange-300 hover:bg-orange-100 disabled:cursor-not-allowed disabled:opacity-60 dark:border-orange-500/30 dark:bg-orange-500/10 dark:text-orange-300"
+                title="Verificado por los canales adecuados"
+              >
+                {pending ? (
+                  <LoaderCircle className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Ban className="h-3.5 w-3.5" />
+                )}
+                Marcar cancelado
+              </button>
+            ) : null}
 
             <div className="flex flex-col gap-1">
               <span className="text-[10px] font-semibold uppercase tracking-wide text-zinc-400 dark:text-zinc-500">

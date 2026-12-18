@@ -308,9 +308,11 @@ async function main() {
 
   const existing = await prisma.aepCase.findMany({
     where: { campaign: CAMPAIGN },
-    select: { id: true, clientId: true },
+    select: { id: true, clientId: true, radiusStatusManual: true },
   });
-  const existingByClient = new Map(existing.map((item) => [item.clientId, item.id]));
+  const existingByClient = new Map(
+    existing.map((item) => [item.clientId, item])
+  );
 
   let created = 0;
   let updated = 0;
@@ -327,12 +329,14 @@ async function main() {
       actionRequired: item.actionRequired,
       enrollmentPeriod: 'SEP',
     };
-    const existingId = existingByClient.get(item.clientId);
+    const existingItem = existingByClient.get(item.clientId);
 
-    if (existingId) {
+    if (existingItem) {
+      const { radiusStatus: _radiusStatus, ...dataWithoutRadiusStatus } = data;
+
       await prisma.aepCase.update({
-        where: { id: existingId },
-        data,
+        where: { id: existingItem.id },
+        data: existingItem.radiusStatusManual ? dataWithoutRadiusStatus : data,
       });
       updated += 1;
       continue;

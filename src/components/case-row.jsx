@@ -93,6 +93,11 @@ function CategoryBadge({ aepCase }) {
           SAR · {sarStatusInfo.label}
         </span>
       ) : null}
+      {aepCase.radiusStatusManual ? (
+        <span className="inline-flex items-center rounded-full bg-orange-50 px-1.5 py-0.5 text-[9px] font-semibold text-orange-700 ring-1 ring-inset ring-orange-200 dark:bg-orange-500/10 dark:text-orange-300 dark:ring-orange-500/30">
+          Radius · Cancelado manual
+        </span>
+      ) : null}
     </div>
   );
 }

@@ -86,7 +86,8 @@ model AepCase {
   policyId            String?
   effectiveDate       String?
   terminationDate     String?
-  radiusStatus        String?   // Active | Termed
+  radiusStatus        String?   // Active | Termed | Canceled | ...
+  radiusStatusManual  Boolean   @default(false) // Cambio manual verificado; no se sobrescribe con Radius
   eligibleHorizonCsnp Boolean   @default(false)
   actionRequired      String?   // Cambiar | Recuperar
   sarStatus           String?   // AFECTADO | NO_AFECTADO (solo categoría SAR)

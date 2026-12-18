@@ -131,6 +131,8 @@ async function findCase(caseId) {
       category: true,
       subcategory: true,
       sarStatus: true,
+      radiusStatus: true,
+      radiusStatusManual: true,
       stage: true,
       assignedToId: true,
       assignedTo: { select: { id: true, name: true, shortCode: true } },
@@ -144,6 +146,8 @@ function revalidateCase(caseId) {
   revalidatePath(`/cases/${caseId}`);
   revalidatePath('/');
   revalidatePath('/sep-2027');
+  revalidatePath('/sar-2027');
+  revalidatePath('/reportes/crosswalk-2027');
 }
 
 /**
@@ -265,6 +269,67 @@ export async function updateCategoryAction(caseId, nextCategory) {
   } catch (error) {
     console.error('[caseDetailActions] Error al cambiar la categoría:', error);
     return { ok: false, error: 'No se pudo cambiar la categoría del caso.' };
+  }
+}
+
+/**
+ * Marca como cancelado un caso que Radius reporta como Active, después de
+ * verificarlo por los canales adecuados. El override manual evita que la
+ * reconciliación lo regrese a Active.
+ */
+export async function markCaseCanceledAction(caseId) {
+  const user = await requireUser();
+  const aepCase = await findCase(caseId);
+
+  if (!aepCase) {
+    return { ok: false, error: 'El caso no existe.' };
+  }
+
+  if (aepCase.radiusStatus !== 'Active') {
+    return {
+      ok: false,
+      error:
+        'Solo se pueden marcar como cancelados los casos que están Active en Radius.',
+    };
+  }
+
+  const content = 'Cambió el status de la póliza de Active a Canceled';
+  const radiusFormattedNote = formatRadiusNote(user.shortCode, content);
+
+  try {
+    await prisma.$transaction([
+      prisma.aepCase.update({
+        where: { id: aepCase.id },
+        data: {
+          radiusStatus: 'Canceled',
+          radiusStatusManual: true,
+        },
+      }),
+      prisma.timelineEvent.create({
+        data: {
+          caseId: aepCase.id,
+          userId: user.id,
+          eventType: 'RADIUS_STATUS_CHANGE',
+          content,
+          radiusFormattedNote,
+        },
+      }),
+    ]);
+
+    revalidateCase(aepCase.id);
+
+    return {
+      ok: true,
+      radiusStatus: 'Canceled',
+      radiusStatusManual: true,
+      note: radiusFormattedNote,
+    };
+  } catch (error) {
+    console.error('[caseDetailActions] Error al marcar cancelado:', error);
+    return {
+      ok: false,
+      error: 'No se pudo marcar el caso como cancelado. Intenta de nuevo.',
+    };
   }
 }
 

@@ -152,6 +152,7 @@ async function main() {
         currentPlanId: true,
         currentPlanName: true,
         radiusStatus: true,
+        radiusStatusManual: true,
         category: true,
         subcategory: true,
         crosswalkStatuses: true,
@@ -231,7 +232,7 @@ async function main() {
       item.currentPlanId !== target.planKey ||
       item.currentPlanName !== target.currentPlanName ||
       item.currentCarrier !== target.currentCarrier ||
-      item.radiusStatus !== target.radiusStatus ||
+      (!item.radiusStatusManual && item.radiusStatus !== target.radiusStatus) ||
       item.category !== target.category ||
       item.subcategory !== target.subcategory ||
       item.actionRequired !== target.actionRequired ||
@@ -318,7 +319,7 @@ async function main() {
         currentCarrier: target.currentCarrier,
         currentPlanId: target.planKey,
         currentPlanName: target.currentPlanName,
-        radiusStatus: target.radiusStatus,
+        ...(item.radiusStatusManual ? {} : { radiusStatus: target.radiusStatus }),
         actionRequired: target.actionRequired,
         enrollmentPeriod: 'SEP',
         crosswalkExcluded: false,
@@ -349,7 +350,9 @@ async function main() {
           currentCarrier: latest?.carrier || null,
           currentPlanId: latest?.planKey || null,
           currentPlanName: latest?.product || latest?.planKey || null,
-          radiusStatus: latest?.status || null,
+          ...(item.radiusStatusManual
+            ? {}
+            : { radiusStatus: latest?.status || null }),
           crosswalkExcluded: true,
         },
       }),
